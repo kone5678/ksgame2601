@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>元小虾冒险记 🦐</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a1a;--card:#141428;--card2:#1c1c3a;--border:#2a2a4a;
+  --text:#e0e0e0;--text2:#999;--gold:#ffd700;
+  --rarity-N:#888;--rarity-R:#4488ff;--rarity-U:#00ccaa;--rarity-E:#aa55ff;--rarity-L:#ff8800;--rarity-M:#ff2222;--rarity-S:#22ff44;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;touch-action:manipulation}
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+/* Top Bar */
+#top-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0;font-size:13px}
+#top-bar .name{font-weight:bold;color:var(--gold)}
+#top-bar .lv{color:var(--text2)}
+.hp-mini{flex:1;height:14px;background:#333;border-radius:7px;overflow:hidden;position:relative}
+.hp-mini-fill{height:100%;background:linear-gradient(90deg,#ff4444,#44ff44);transition:width .3s;border-radius:7px}
+.hp-mini-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;text-shadow:0 0 2px #000}
+#top-bar .gold{color:var(--gold)}
+
+/* Screens */
+.screen{display:none;flex:1;overflow-y:auto;padding:12px;animation:fadeIn .3s}
+.screen.active{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Buttons */
+.btn{padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--card2);color:var(--text);cursor:pointer;font-size:14px;transition:all .15s;text-align:center;user-select:none;-webkit-tap-highlight-color:transparent}
+.btn:hover{background:#2a2a5a;transform:translateY(-1px)}
+.btn:active{transform:scale(.96);background:#2a2a5a}
+.btn-primary{background:linear-gradient(135deg,#4a00e0,#8e2de2);border-color:#6a1de0;color:#fff}
+.btn-danger{background:linear-gradient(135deg,#e04000,#e02d2d);border-color:#e05050;color:#fff}
+.btn-gold{background:linear-gradient(135deg,#b8860b,#ffd700);border-color:#daa520;color:#000;font-weight:bold}
+.btn-sm{padding:6px 12px;font-size:12px}
+#btn-auto-attack{transition:background .2s,color .2s}
+.btn:disabled{opacity:.4;pointer-events:none}
+
+/* Home Screen */
+.char-card{display:flex;align-items:center;gap:16px;padding:16px;background:var(--card);border-radius:12px;border:1px solid var(--border);margin-bottom:12px}
+.char-avatar{font-size:56px;width:72px;height:72px;display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:12px;border:2px solid var(--gold);cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.char-avatar:hover{border-color:#fff;box-shadow:0 0 12px rgba(255,215,0,.4)}
+.char-avatar img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.char-avatar-edit{position:absolute;bottom:0;right:0;background:rgba(0,0,0,.7);font-size:10px;padding:2px 4px;border-radius:4px 0 10px 0;opacity:0;transition:opacity .2s}
+.char-avatar:hover .char-avatar-edit{opacity:1}
+.char-info{flex:1}
+.char-info .name-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.char-info .name{font-size:20px;font-weight:bold;color:var(--gold)}
+.char-info .lv{font-size:14px;color:var(--text2)}
+.xp-bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:4px}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,#4488ff,#aa55ff);transition:width .5s;border-radius:3px}
+.quick-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stat-pill{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px;text-align:center;font-size:12px}
+.stat-pill .val{font-size:16px;font-weight:bold}
+.stat-pill .label{color:var(--text2)}
+.equip-preview{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+.equip-slot-mini{aspect-ratio:1;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:all .15s;position:relative}
+.equip-slot-mini:hover{border-color:var(--gold);transform:scale(1.05)}
+.equip-slot-mini.empty{opacity:.5}
+.home-nav{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px}
+.home-nav .btn{font-size:16px;padding:14px}
+
+/* Map Screen */
+.map-title{text-align:center;font-size:20px;font-weight:bold;color:var(--gold);margin-bottom:12px}
+/* World Map */
+.world-map{position:relative;width:100%;height:420px;background-image:url(jrpg-world-map.png);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:.9}
+.world-map::before{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,10,20,.2) 0%,rgba(10,10,20,.15) 40%,rgba(10,10,20,.55) 100%);z-index:0}
+.world-map::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(80,100,180,.05) 0%,transparent 70%);z-index:0}
+.map-paths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.map-nodes{position:absolute;inset:0;z-index:4}
+.map-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:transform .2s;-webkit-tap-highlight-color:transparent}
+.map-node:hover{transform:translate(-50%,-50%) scale(1.15)}
+.map-node:active{transform:translate(-50%,-50%) scale(.95)}
+.map-node.locked{opacity:.35;cursor:default;pointer-events:none}
+.map-node-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;border:2.5px solid;box-shadow:0 0 8px rgba(0,0,0,.5);transition:all .2s;background:var(--card)}
+.map-node.cleared .map-node-dot{border-color:#44aa44;box-shadow:0 0 10px rgba(68,170,68,.4)}
+.map-node.current .map-node-dot{border-color:var(--gold);box-shadow:0 0 14px rgba(255,215,0,.5),0 0 24px rgba(255,215,0,.2);animation:mapPulse 1.5s infinite}
+.map-node.locked .map-node-dot{background:#222;opacity:.7}
+@keyframes mapPulse{0%,100%{box-shadow:0 0 14px rgba(255,215,0,.5),0 0 24px rgba(255,215,0,.2)}50%{box-shadow:0 0 20px rgba(255,215,0,.7),0 0 36px rgba(255,215,0,.3)}}
+.map-node-label{margin-top:3px;font-size:11px;font-weight:bold;color:var(--text);text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;text-align:center;line-height:1.2;padding:0 4px;border-radius:4px}
+.map-node.current .map-node-label{color:var(--gold)}
+.map-node.cleared .map-node-label{color:#88cc88}
+.map-node.locked .map-node-label{color:#666}
+.map-node-hint{font-size:9px;color:var(--text2);margin-top:1px}
+
+/* Battle Screen */
+#screen-battle{padding:8px;gap:6px}
+.battle-log{height:100px;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px;line-height:1.6;flex-shrink:0}
+.battle-log .log-line{border-bottom:1px solid rgba(255,255,255,.05);padding:2px 0}
+.battle-log .log-dmg{color:#ff6666}
+.battle-log .log-heal{color:#66ff66}
+.battle-log .log-miss{color:#888}
+.battle-log .log-crit{color:var(--gold);font-weight:bold}
+.battle-arena{display:flex;align-items:center;justify-content:space-around;padding:16px 8px;position:relative;min-height:180px}
+.fighter-card{text-align:center;min-width:120px}
+.fighter-emoji{font-size:56px;transition:transform .1s;position:relative}
+.fighter-emoji.shake{animation:shake .3s}
+.fighter-emoji.flash{animation:flash .2s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes flash{0%{filter:brightness(3)}100%{filter:brightness(1)}}
+.fighter-name{font-size:14px;font-weight:bold;margin:4px 0}
+.fighter-hp{height:12px;background:#333;border-radius:6px;overflow:hidden;margin-top:4px}
+.fighter-hp-fill{height:100%;transition:width .3s;border-radius:6px}
+.fighter-hp-fill.player-hp{background:linear-gradient(90deg,#44ff44,#88ff88)}
+.fighter-hp-fill.monster-hp{background:linear-gradient(90deg,#ff4444,#ff8844)}
+.fighter-hp-text{font-size:11px;color:var(--text2);margin-top:2px}
+.vs-text{font-size:28px;color:var(--text2);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.battle-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex-shrink:0}
+@media(max-width:380px){.battle-actions{grid-template-columns:repeat(2,1fr);gap:4px}}
+
+/* Floating damage */
+.float-text{position:absolute;pointer-events:none;font-weight:bold;font-size:20px;animation:floatUp 1s ease-out forwards;z-index:100;text-shadow:0 0 4px rgba(0,0,0,.8)}
+.float-text.dmg{color:#ff4444}
+.float-text.heal{color:#44ff44}
+.float-text.crit{color:var(--gold);font-size:28px}
+.float-text.miss{color:#888;font-size:16px}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}60%{opacity:1;transform:translateY(-40px) scale(1.1)}100%{opacity:0;transform:translateY(-70px) scale(.8)}}
+
+/* Inventory Screen */
+.inv-section{margin-bottom:16px}
+.inv-section-title{font-size:14px;font-weight:bold;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.equipped-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.equip-slot{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;cursor:pointer;transition:all .15s;min-height:80px}
+.equip-slot:hover{border-color:var(--gold)}
+.equip-slot:active{background:var(--card2);transform:scale(.97)}
+.equip-slot .slot-label{font-size:10px;color:var(--text2);margin-bottom:4px}
+.equip-slot .slot-icon{font-size:24px;margin:4px 0}
+.equip-slot .slot-name{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bag-list{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}
+.bag-item{display:flex;align-items:center;gap:10px;padding:12px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s;min-height:48px}
+.bag-item:hover{border-color:var(--gold);transform:translateX(2px)}
+.bag-item:active{background:var(--card2);transform:scale(.98)}
+.bag-item .bi-icon{font-size:24px;width:36px;text-align:center}
+.bag-item .bi-info{flex:1;min-width:0}
+.bag-item .bi-name{font-size:13px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bag-item .bi-stats{font-size:11px;color:var(--text2)}
+
+/* Character Screen */
+.char-stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.char-stat{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px}
+.char-stat .cs-label{font-size:11px;color:var(--text2)}
+.char-stat .cs-value{font-size:20px;font-weight:bold}
+.char-stat .cs-bonus{font-size:11px;color:#44ff44}
+.set-bonuses{margin-top:12px}
+.set-bonus-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px}
+.set-bonus-item .sb-name{font-weight:bold;font-size:14px}
+.set-bonus-item .sb-count{font-size:12px;color:var(--text2)}
+.set-bonus-item .sb-active{color:#44ff44;font-size:12px;margin-top:4px}
+.set-bonus-item .sb-inactive{color:#666;font-size:12px;margin-top:4px}
+
+/* Warehouse Screen */
+.wh-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow-y:auto}
+.wh-item{display:flex;align-items:center;gap:10px;padding:12px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s;min-height:48px}
+.wh-item:active{background:var(--card2);transform:scale(.98)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.active{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:400px;width:100%;max-height:80vh;overflow-y:auto;animation:modalIn .3s;position:relative}
+@keyframes modalIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.modal-title{font-size:18px;font-weight:bold;margin-bottom:12px;text-align:center}
+.modal-close{position:absolute;top:12px;right:16px;font-size:20px;cursor:pointer;color:var(--text2)}
+
+/* Item Detail */
+.item-detail-header{text-align:center;margin-bottom:16px}
+.item-detail-icon{font-size:48px;margin-bottom:8px}
+.item-detail-name{font-size:18px;font-weight:bold}
+.item-detail-level{font-size:13px;color:var(--text2)}
+.affix-list{margin:12px 0}
+.affix-item{padding:4px 0;font-size:13px;display:flex;align-items:center;gap:6px}
+.affix-item .affix-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.affix-item.artifact{color:var(--rarity-M);font-weight:bold}
+.compare-section{background:var(--card2);border-radius:8px;padding:10px;margin:12px 0;font-size:12px}
+.compare-section .cmp-better{color:#44ff44}
+.compare-section .cmp-worse{color:#ff4444}
+.item-actions{display:flex;gap:8px;margin-top:16px}
+.item-actions .btn{flex:1}
+
+/* Loot Modal */
+.loot-box{text-align:center;position:relative;overflow:hidden}
+.loot-xp{font-size:16px;margin-bottom:12px}
+.loot-xp span{color:var(--gold);font-weight:bold;font-size:24px}
+.loot-item-reveal{animation:lootReveal .6s ease-out}
+@keyframes lootReveal{0%{opacity:0;transform:scale(0) rotate(-180deg)}60%{transform:scale(1.2) rotate(10deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+.loot-item-icon{font-size:64px;margin:12px 0}
+.loot-item-name{font-size:20px;font-weight:bold;margin-bottom:8px}
+.loot-rarity-flash{position:absolute;inset:-2px;pointer-events:none;z-index:1;border-radius:12px;border:3px solid transparent;animation:rarityFlash .6s;box-shadow:0 0 20px var(--flash-color,transparent),0 0 40px var(--flash-color,transparent)}
+@keyframes rarityFlash{0%{opacity:1}100%{opacity:0}}
+
+/* Level Up */
+.levelup-box{text-align:center}
+.levelup-box .lu-level{font-size:48px;font-weight:bold;color:var(--gold);animation:levelBounce .6s}
+@keyframes levelBounce{0%{transform:scale(0)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+.levelup-box .lu-stats{margin:16px 0;text-align:left}
+.levelup-box .lu-stat-row{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+.levelup-box .lu-stat-row .new{color:#44ff44}
+
+/* Stage Select */
+.stage-select{display:flex;flex-direction:column;gap:8px;padding:12px}
+.stage-select-title{text-align:center;font-size:18px;font-weight:bold;margin-bottom:8px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Full screen effects */
+.screen-flash{position:fixed;inset:0;pointer-events:none;z-index:2000;animation:screenFlash .3s}
+@keyframes screenFlash{0%{opacity:.4}100%{opacity:0}}
+
+/* Responsive */
+@media(min-width:481px){
+  #app{border-left:1px solid var(--border);border-right:1px solid var(--border)}
+}
+@media(max-width:400px){
+  .btn{padding:10px 12px;font-size:13px}
+  .btn-sm{padding:8px 10px}
+  .equip-slot{min-height:68px;padding:8px}
+  .equip-slot .slot-icon{font-size:20px}
+  .map-node-dot{width:40px;height:40px;font-size:18px}
+  .char-stat .cs-value{font-size:16px}
+  .modal-box{padding:14px;max-height:85vh}
+  .modal-box .btn{font-size:13px}
+  .inv-section-title{font-size:13px}
+}
+</style>
+</head>
+<body>
+<input type="file" id="file-input" accept=".json" onchange="onFileSelected(event)" style="display:none">
+<div id="app">
+  <!-- Top Bar -->
+  <header id="top-bar">
+    <span class="name" id="tb-name">冒险者</span>
+    <span class="lv" id="tb-lv">LV 1</span>
+    <div class="hp-mini">
+      <div class="hp-mini-fill" id="tb-hp-fill" style="width:100%"></div>
+      <div class="hp-mini-text" id="tb-hp-text">100/100</div>
+    </div>
+    <span class="gold" id="tb-gold">💰 0</span>
+  </header>
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="char-card">
+      <div class="char-avatar" id="home-avatar" onclick="showAvatarModal()">🦐</div>
+      <div class="char-info">
+        <div class="name-row"><span class="name" id="home-name" style="cursor:pointer" onclick="showNameModal()">冒险者</span><span class="lv" id="home-lv">LV 1</span></div>
+        <div class="xp-bar"><div class="xp-bar-fill" id="home-xp" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px" id="home-xp-text">0 / 10 XP</div>
+      </div>
+    </div>
+    <div class="quick-stats" id="home-stats"></div>
+    <div class="equip-preview" id="home-equip"></div>
+    <div class="home-nav">
+      <button class="btn btn-primary" onclick="showScreen('map')">🗺️ 冒险地图</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="showScreen('shop')" style="flex:1">🏪 装备商店</button>
+        <button class="btn" onclick="showScreen('inventory')" style="flex:1">🎒 背包</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="showScreen('character')" style="flex:1">📊 角色详情</button>
+        <button class="btn" onclick="showScreen('warehouse')" style="flex:1">📦 仓库</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="doSave()" style="flex:1">💾 存档</button>
+        <button class="btn" onclick="doLoad()" style="flex:1">📂 读档</button>
+        <button class="btn" style="flex:1;background:#330000;color:#ff6666" onclick="confirmNewGame()">🔄 重新开始</button>
+      </div>
+      <button class="btn" style="background:#333;color:#0f0;font-size:11px" onclick="debugGame()">🐛 调试</button>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="screen-map" class="screen">
+    <div class="map-title">🗺️ 冒险地图</div>
+    <div class="world-map" id="world-map">
+      <svg class="map-paths" id="map-paths"></svg>
+      <div class="map-nodes" id="map-nodes"></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="showScreen('home')">← 返回主城</button>
+  </div>
+
+  <!-- SHOP -->
+  <div id="screen-shop" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-size:16px;font-weight:bold;color:var(--gold)">🏪 装备商店</div>
+      <button class="btn" onclick="showScreen('home')" style="font-size:12px;padding:4px 10px">✕ 离开</button>
+    </div>
+    <div id="shop-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0"></div>
+    <button class="btn" style="margin-top:8px" onclick="showScreen('home')">← 返回主城</button>
+  </div>
+
+  <!-- STAGE SELECT -->
+  <div id="screen-stagesel" class="screen">
+    <div class="stage-select-title" id="ss-title"></div>
+    <div id="ss-info" style="background:var(--card);border-radius:10px;padding:12px;margin:8px 0"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="btn btn-primary" id="ss-fight" onclick="startBattle(false)" style="flex:1">⚔️ 刷怪</button>
+  </div>
+      <button class="btn btn-gold" id="ss-boss" onclick="startBattle(true)">👑 挑战BOSS</button>
+      <button class="btn" onclick="showScreen('inventory')">🎒 背包</button>
+      <button class="btn" onclick="showScreen('map')">← 返回地图</button>
+    </div>
+  </div>
+
+  <!-- BATTLE -->
+  <div id="screen-battle" class="screen">
+    <div class="battle-log" id="battle-log"></div>
+    <div class="battle-arena" id="battle-arena">
+      <div class="fighter-card" id="player-fighter">
+        <div class="fighter-emoji" id="p-emoji">🦐</div>
+        <div class="fighter-name" id="p-name">冒险者</div>
+        <div class="fighter-hp"><div class="fighter-hp-fill player-hp" id="p-hp-fill"></div></div>
+        <div class="fighter-hp-text" id="p-hp-text"></div>
+      </div>
+      <div class="vs-text">⚔️</div>
+      <div class="fighter-card" id="monster-fighter">
+        <div class="fighter-emoji" id="m-emoji">❓</div>
+        <div class="fighter-name" id="m-name">???</div>
+        <div class="fighter-hp"><div class="fighter-hp-fill monster-hp" id="m-hp-fill"></div></div>
+        <div class="fighter-hp-text" id="m-hp-text"></div>
+      </div>
+    </div>
+    <div class="battle-actions" id="battle-actions">
+      <button class="btn btn-danger" onclick="doAttack()">⚔️ 攻击</button>
+      <button class="btn btn-primary" id="btn-skill1" onclick="doSkill('heavyStrike')">💥 重击</button>
+      <button class="btn" style="color:#44ff44" id="btn-skill2" onclick="doSkill('heal')">💚 治疗</button>
+      <button class="btn btn-primary" id="btn-skill3" onclick="doSkill('comboStrike')">🌀 连斩</button>
+      <button class="btn" onclick="showPotionMenu()">🧪 道具</button>
+      <button class="btn" onclick="doFlee()">🏃 逃跑</button>
+      <button class="btn btn-danger" id="btn-auto-attack" onclick="toggleContinuousAttack()">🔁 连击</button>
+      <button class="btn" id="btn-auto-pickup" onclick="toggleAutoPickup()" style="font-size:11px;padding:4px">📥 拾取</button>
+      <button class="btn" id="btn-auto-sell" onclick="showAutoSellModal()" style="font-size:11px;padding:4px">💰 卖出</button>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div id="screen-inventory" class="screen">
+    <div class="inv-section">
+      <div class="inv-section-title">👕 已装备</div>
+      <div class="equipped-grid" id="inv-equipped"></div>
+    </div>
+    <div class="inv-section">
+      <div class="inv-section-title">🎒 背包 <span id="inv-count" style="color:var(--text2)"></span></div>
+      <div class="bag-list" id="inv-bag"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:auto">
+      <button class="btn" style="flex:1" onclick="showScreen('stagesel')">🗺️ 关卡选择</button>
+      <button class="btn" style="flex:1" onclick="showScreen('home')">🏠 返回主城</button>
+    </div>
+  </div>
+
+  <!-- WAREHOUSE -->
+  <div id="screen-warehouse" class="screen">
+    <div style="font-size:16px;font-weight:bold;color:var(--gold);margin-bottom:12px">📦 仓库</div>
+    <div class="inv-section">
+      <div class="inv-section-title">📦 仓库物品 <span id="wh-count" style="color:var(--text2)"></span></div>
+      <div class="wh-list" id="wh-list"></div>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin:8px 0;padding:8px;background:var(--card);border-radius:8px">
+      💡 点击装备可查看详情，点击"取回背包"可将装备取回背包
+    </div>
+    <button class="btn" style="margin-top:auto" onclick="showScreen('home')">← 返回</button>
+  </div>
+
+  <!-- CHARACTER -->
+  <div id="screen-character" class="screen">
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="font-size:48px;cursor:pointer;transition:all .2s" id="char-avatar" onclick="showAvatarModal()">🦐</div>
+      <div style="font-size:20px;font-weight:bold;color:var(--gold);cursor:pointer" id="char-name" onclick="showNameModal()">冒险者</div>
+      <div style="color:var(--text2)" id="char-lv">LV 1</div>
+    </div>
+    <div class="char-stats-grid" id="char-stats"></div>
+    <div id="char-sets"></div>
+    <button class="btn" style="margin-top:auto" onclick="showScreen('home')">← 返回</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const SLOT_NAMES = ['武器','头盔','胸甲','护腕','鞋子','饰品'];
+const SLOT_ICONS = ['⚔️','⛑️','🛡️','💪','👢','💍'];
+const RARITY_ORDER = ['N','R','U','E','L','M','S'];
+const RARITY_NAMES = {N:'普通',R:'稀有',U:'优秀',E:'史诗',L:'传说',M:'神器',S:'套装'};
+const RARITY_COLORS = {N:'var(--rarity-N)',R:'var(--rarity-R)',E:'var(--rarity-E)',L:'var(--rarity-L)',M:'var(--rarity-M)',S:'var(--rarity-S)'};
+const RARITY_CSS = {N:'#888',R:'#4488ff',U:'#00ccaa',E:'#aa55ff',L:'#ff8800',M:'#ff2222',S:'#22ff44'};
+const RARITY_AFFIXES = {N:0,R:1,U:2,E:2,L:3,M:4,S:2};
+const SELL_PRICES = {N:5,R:15,U:30,E:50,L:200,M:800,S:500};
+
+const AFFIX_POOL = [
+  {type:'hp',name:'生命',icon:'❤️',min:5,max:20,unit:''},
+  {type:'attack',name:'力量',icon:'⚔️',min:2,max:8,unit:''},
+  {type:'defense',name:'坚韧',icon:'🛡️',min:1,max:5,unit:''},
+  {type:'crit',name:'锐利',icon:'💥',min:1,max:5,unit:'%'},
+  {type:'dodge',name:'灵巧',icon:'💨',min:1,max:4,unit:'%'},
+  {type:'lifesteal',name:'吸血',icon:'🩸',min:3,max:10,unit:'%'}
+];
+
+// 装备基础属性（按槽位和等级固定加成，不受稀有度影响）
+// slot: 0=武器 1=头盔 2=盔甲 3=护腕 4=鞋子 5=饰品
+const BASE_SLOT_STATS = {
+  0: [{type:'attack',     name:'力量', icon:'⚔️', scale:(lv)=>Math.max(1,Math.floor(lv*1.5))}],
+  1: [{type:'defense',    name:'坚韧', icon:'🛡️', scale:(lv)=>Math.max(1,Math.floor(lv*0.8))}],
+  2: [{type:'defense',    name:'坚韧', icon:'🛡️', scale:(lv)=>Math.max(1,Math.floor(lv*0.8))}],
+  3: [{type:'defense',    name:'坚韧', icon:'🛡️', scale:(lv)=>Math.max(1,Math.floor(lv*0.6))}],
+  4: [
+    {type:'defense', name:'坚韧', icon:'🛡️', scale:(lv)=>Math.max(1,Math.floor(lv*0.5))},
+    {type:'dodge',   name:'灵巧', icon:'💨', scale:(lv)=>Math.max(1,Math.floor(lv*0.3))}
+  ],
+  5: []  // 饰品无基础属性
+};
+
+function computeBaseAffixes(slot, level){
+  let config=BASE_SLOT_STATS[slot];
+  if(!config||config.length===0)return[];
+  return config.map(c=>({type:c.type,name:c.name,icon:c.icon,value:c.scale(level),unit:c.type==='attack'||c.type==='defense'?'':c.type==='dodge'||c.type==='crit'?'%':''}));
+}
+
+const ARTIFACT_AFFIXES = [
+  {id:'burn',name:'🔥 焚焰',desc:'攻击附带15%灼烧伤害（持续2回合）'},
+  {id:'chain',name:'⚡ 雷霆',desc:'20%概率连锁闪电溅射'},
+  {id:'undying',name:'🛡️ 不灭',desc:'致命伤害时保留1HP（每场1次）'},
+  {id:'bosskiller',name:'💀 湮灭',desc:'对BOSS伤害+25%'},
+  {id:'divine',name:'🌟 神恩',desc:'所有属性+10%'},
+  {id:'time',name:'🌀 时停',desc:'15%概率额外行动1次'},
+  {id:'fortress',name:'💎 坚壁',desc:'受到伤害减少20%'}
+];
+
+const SETS = [
+  {id:'flame',name:'🔥 烈焰',color:'#ff4422',stages:[6,7],
+    bonuses:[
+      {count:2,name:'烈焰之息',desc:'攻击 +15%',effect:{attackPercent:15}},
+      {count:4,name:'烈焰之心',desc:'暴击伤害 2x → 2.5x',effect:{critMulti:2.5}},
+      {count:6,name:'烈焰之魂',desc:'30%概率范围灼烧（20%攻击伤害）',effect:{aoeBurn:true}}
+    ]},
+  {id:'frost',name:'❄️ 冰霜',color:'#44aaff',stages:[7,8],
+    bonuses:[
+      {count:2,name:'冰霜之壁',desc:'防御 +15%',effect:{defensePercent:15}},
+      {count:4,name:'冰霜之盾',desc:'受到伤害减少10%',effect:{damageReduce:10}},
+      {count:6,name:'冰霜之域',desc:'被攻击时25%冻结敌人1回合',effect:{freeze:true}}
+    ]},
+  {id:'nature',name:'🌿 自然',color:'#44ff44',stages:[0,2],
+    bonuses:[
+      {count:2,name:'自然之愈',desc:'每回合恢复5%最大HP',effect:{regen:5}},
+      {count:4,name:'自然之恩',desc:'生命药水效果+50%',effect:{potionBoost:50}},
+      {count:6,name:'自然之灵',desc:'战斗开始获得20%最大HP护盾',effect:{startShield:20}}
+    ]},
+  {id:'shadow',name:'💀 暗影',color:'#aa44ff',stages:[3,8],
+    bonuses:[
+      {count:2,name:'暗影之刃',desc:'暴击率 +10%',effect:{critPercent:10}},
+      {count:4,name:'暗影之眼',desc:'暴击额外30%真实伤害（无视防御）',effect:{critTrueDmg:30}},
+      {count:6,name:'暗影之主',desc:'暴击后下次攻击必暴',effect:{critChain:true}}
+    ]},
+  {id:'thunder',name:'⚡ 雷霆',color:'#ffff44',stages:[1,4],
+    bonuses:[
+      {count:2,name:'雷霆之势',desc:'闪避 +8%',effect:{dodgePercent:8}},
+      {count:4,name:'雷霆之速',desc:'20%概率多行动1次',effect:{extraTurn:20}},
+      {count:6,name:'雷霆之怒',desc:'闪避后反击100%攻击伤害',effect:{counterAtk:true}}
+    ]},
+  {id:'holy',name:'👑 神圣',color:'#ffd700',stages:[5,9],
+    bonuses:[
+      {count:2,name:'神圣之光',desc:'全属性 +8%',effect:{allStat:8}},
+      {count:4,name:'神圣庇佑',desc:'免疫负面状态',effect:{immunity:true}},
+      {count:6,name:'神圣觉醒',desc:'HP<30%时攻防+50%',effect:{lowHpBoost:true}}
+    ]}
+];
+
+const SET_SLOT_NAMES = [
+  ['烈焰之剑','烈焰之盔','烈焰之铠','烈焰之腕','烈焰之靴','烈焰之戒'],
+  ['冰霜之剑','冰霜之盔','冰霜之铠','冰霜之腕','冰霜之靴','冰霜之戒'],
+  ['自然之剑','自然之盔','自然之铠','自然之腕','自然之靴','自然之戒'],
+  ['暗影之刃','暗影之盔','暗影之铠','暗影之腕','暗影之靴','暗影之戒'],
+  ['雷霆之刃','雷霆之盔','雷霆之铠','雷霆之腕','雷霆之靴','雷霆之戒'],
+  ['神圣之剑','神圣之盔','神圣之铠','神圣之腕','神圣之靴','神圣之戒']
+];
+
+const STAGES = [
+  {name:'草地森林',icon:'🌿',desc:'新手村外的平静森林',mLv:1,monsters:['🟢 史莱姆','🟢 蘑菇怪','🟢 小蜜蜂'],boss:'🐌 黏液领主'},
+  {name:'昏暗洞穴',icon:'🕳️',desc:'阴暗潮湿的地下洞穴',mLv:3,monsters:['🦇 蝙蝠','🕷️ 巨蛛','🐀 巨鼠'],boss:'🦇 血翼蝠王'},
+  {name:'迷雾沼泽',icon:'🌫️',desc:'弥漫毒雾的危险沼泽',mLv:5,monsters:['🐸 毒蛙','🐍 沼蛇','🦎 蜥蜴人'],boss:'🐸 剧毒蛙皇'},
+  {name:'崩塌矿洞',icon:'⛏️',desc:'随时坍塌的废弃矿洞',mLv:7,monsters:['💀 骷髅兵','⛏️ 矿洞幽灵','🗿 石魔'],boss:'💀 骷髅将军'},
+  {name:'黑暗森林',icon:'🌲',desc:'古木参天，野兽出没',mLv:9,monsters:['🐺 狼人','🦉 暗枭','🐻 狂熊'],boss:'🐺 寒狼首领'},
+  {name:'诅咒废墟',icon:'🏚️',desc:'亡灵游荡的古老废墟',mLv:11,monsters:['🧟 丧尸','👻 怨灵','🧛 吸血鬼'],boss:'🧟 腐尸王'},
+  {name:'岩浆裂隙',icon:'🌋',desc:'炽热岩浆奔涌的裂隙',mLv:13,monsters:['🔥 火元素','🦂 熔蝎','🐉 火蜥蜴'],boss:'🔥 炎魔领主'},
+  {name:'冰霜深渊',icon:'🏔️',desc:'永冻冰封的极寒深渊',mLv:15,monsters:['❄️ 冰魔','🧊 冰晶怪','🐧 冰企鹅'],boss:'❄️ 冰霜巨龙'},
+  {name:'亡灵圣殿',icon:'⛩️',desc:'死亡骑士的圣殿',mLv:17,monsters:['⚔️ 死灵骑士','⚰️ 墓穴守卫','🗡️ 幽灵刺客'],boss:'⚔️ 死亡骑士长'},
+  {name:'深渊王座',icon:'👹',desc:'最终Boss的领地',mLv:19,monsters:['👹 恶魔','😈 魅魔','👿 深渊守卫'],boss:'👹 深渊领主'}
+];
+
+// ==================== GAME STATE ====================
+let G = null; // game state
+let battle = null; // battle state
+let pendingLevelUps = [];
+let audioCtx = null;
+
+function newGame() {
+  return {
+    name:'冒险者',avatar:'🦐',level:1,xp:0,
+    hp:100,maxHp:100,
+    baseAttack:10,baseDefense:5,baseCrit:5,baseDodge:0,
+    gold:0,luck:0,continuousAttack:false,continuousCount:0,
+    equipment:[null,null,null,null,null,null],
+    inventory:[],
+    warehouse:[],
+    potions:{health:3,strength:1},
+    bossKilled:Array(10).fill(false),
+    stageCleared:Array(10).fill(false),
+    shopItems:[],
+    shopRefreshDay:0,
+    autoSellThreshold:null,
+    autoPickup:false
+  };
+}
+
+// ==================== UTILITY ====================
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function randf(a,b){return Math.random()*(b-a)+a}
+function pick(arr){return arr[rand(0,arr.length-1)]}
+function uid(){return Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,6)}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
+function fmt(v){return Number.isInteger(v)?v:parseFloat(v.toFixed(1));}
+function statColor(type){const m={hp:'#ff4444',attack:'#ff8844',defense:'#4488ff',crit:'#ffd700',dodge:'#44ff44',lifesteal:'#ff44aa'};return m[type]||'#e0e0e0';}
+function xpToNext(lv){return 10*lv*lv}
+
+// ==================== STATS CALCULATION ====================
+function getStats(){
+  let s={hp:0,attack:0,defense:0,crit:0,dodge:0,lifesteal:0};
+  // base
+  s.hp=G.maxHp; s.attack=G.baseAttack; s.defense=G.baseDefense;
+  s.crit=G.baseCrit; s.dodge=G.baseDodge;
+  // equipment affixes + base stats
+  let setCounts={};
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(!eq)continue;
+    let allAffixes=[...(eq.baseAffixes||[]),...eq.affixes];
+    for(let a of allAffixes){
+      if(a.type==='hp')s.hp+=a.value;
+      else if(a.type==='attack')s.attack+=a.value;
+      else if(a.type==='defense')s.defense+=a.value;
+      else if(a.type==='crit')s.crit+=a.value;
+      else if(a.type==='dodge')s.dodge+=a.value;
+      else if(a.type==='lifesteal')s.lifesteal+=a.value;
+    }
+    // artifact affix: divine = all stats +10%
+    if(eq.artifactAffix&&eq.artifactAffix.id==='divine'){
+      s.attack=Math.floor(s.attack*1.1);
+      s.defense=Math.floor(s.defense*1.1);
+      s.hp=Math.floor(s.hp*1.1);
+      s.crit+=10; s.dodge+=10;
+    }
+    // set tracking
+    if(eq.setId){
+      setCounts[eq.setId]=(setCounts[eq.setId]||0)+1;
+    }
+  }
+  // set bonuses
+  let activeSets=[];
+  for(let set of SETS){
+    let cnt=setCounts[set.id]||0;
+    if(cnt===0)continue;
+    let activeBonuses=[];
+    for(let b of set.bonuses){
+      if(cnt>=b.count)activeBonuses.push(b);
+    }
+    if(activeBonuses.length>0){
+      activeSets.push({set,count:cnt,bonuses:activeBonuses});
+      for(let b of activeBonuses){
+        let e=b.effect;
+        if(e.attackPercent)s.attack=Math.floor(s.attack*(1+e.attackPercent/100));
+        if(e.defensePercent)s.defense=Math.floor(s.defense*(1+e.defensePercent/100));
+        if(e.critPercent)s.crit+=e.critPercent;
+        if(e.dodgePercent)s.dodge+=e.dodgePercent;
+        if(e.allStat){
+          s.attack=Math.floor(s.attack*(1+e.allStat/100));
+          s.defense=Math.floor(s.defense*(1+e.allStat/100));
+          s.hp=Math.floor(s.hp*(1+e.allStat/100));
+          s.crit+=e.allStat; s.dodge+=e.allStat;
+        }
+      }
+    }
+  }
+  s.crit=clamp(s.crit,0,80);
+  s.dodge=clamp(s.dodge,0,60);
+  s.lifesteal=clamp(s.lifesteal,0,50);
+  return {stats:s,setCounts,activeSets};
+}
+
+// ==================== EQUIPMENT GENERATION ====================
+function rollRarity(isBoss,stageIdx){
+  let roll=randf(0,100)-G.luck;
+  let bossBoost=isBoss?30:0;
+  let stageBoost=stageIdx*1.5;
+  roll-=bossBoost+stageBoost;
+  if(roll<0.5)return 'S';
+  if(roll<2)return 'M';
+  if(roll<8)return 'L';
+  if(roll<20)return 'E';
+  if(roll<45)return 'R';
+  return 'N';
+}
+
+function generateEquipment(stageLevel,isBoss,stageIdx){
+  let rarity=rollRarity(isBoss,stageIdx);
+  let slot=rand(0,5);
+  let level=clamp(stageLevel+rand(-2,2),1,30);
+  let lf=1+level*0.15;
+  let affixes=[];
+  let numAffixes=RARITY_AFFIXES[rarity];
+  let usedTypes=new Set();
+  for(let i=0;i<numAffixes;i++){
+    let pool=AFFIX_POOL.filter(a=>!usedTypes.has(a.type));
+    if(pool.length===0)pool=AFFIX_POOL;
+    let a=pick(pool);
+    usedTypes.add(a.type);
+    let val=Math.round(randf(a.min,a.max)*lf*10)/10;
+    if(a.unit==='%')val=Math.round(val*10)/10;
+    else val=Math.round(val);
+    affixes.push({type:a.type,name:a.name,icon:a.icon,value:val,unit:a.unit});
+  }
+  let artifactAffix=null;
+  if(rarity==='M'){
+    artifactAffix=pick(ARTIFACT_AFFIXES);
+  }
+  let setId=null;
+  let setName='';
+  if(rarity==='S'){
+    let possibleSets=SETS.filter(s=>s.stages.includes(stageIdx));
+    if(possibleSets.length===0)possibleSets=[SETS[stageIdx%SETS.length]];
+    let set=pick(possibleSets);
+    setId=set.id;
+    setName=set.name;
+  }
+  // generate name
+  let name='';
+  if(rarity==='S'){
+    let si=SETS.findIndex(s=>s.id===setId);
+    name=SET_SLOT_NAMES[si][slot];
+  }else{
+    let prefixes={N:'',R:'精良的 ',E:'史诗·',L:'传说·',M:'神器·'};
+    name=(prefixes[rarity]||'')+SLOT_NAMES[slot];
+  }
+  let baseAffixes=computeBaseAffixes(slot,level);
+  return {
+    id:uid(),name,slot,rarity,level,affixes,baseAffixes,artifactAffix,setId,setName,
+    sellPrice:SELL_PRICES[rarity]*Math.max(1,Math.floor(level/5))
+  };
+}
+
+function equipItem(item){
+  let old=G.equipment[item.slot];
+  G.equipment[item.slot]=item;
+  // remove from inventory
+  let idx=G.inventory.findIndex(i=>i.id===item.id);
+  if(idx>=0)G.inventory.splice(idx,1);
+  // put old in inventory
+  if(old)G.inventory.push(old);
+  // recalc hp
+  let s=getStats().stats;
+  G.maxHp=s.hp;
+  if(G.hp>G.maxHp)G.hp=G.maxHp;
+  saveGame();
+}
+
+function unequipItem(slot){
+  let item=G.equipment[slot];
+  if(!item)return;
+  G.equipment[slot]=null;
+  G.inventory.push(item);
+  let s=getStats().stats;
+  G.maxHp=s.hp;
+  if(G.hp>G.maxHp)G.hp=G.maxHp;
+  saveGame();
+}
+
+function sellItem(item){
+  let idx=G.inventory.findIndex(i=>i.id===item.id);
+  if(idx>=0)G.inventory.splice(idx,1);
+  G.gold+=item.sellPrice;
+  saveGame();
+}
+
+// ==================== SHOP ====================
+function generateShopItems(){
+  let today=new Date().toDateString();
+  if(G.shopRefreshDay===today&&G.shopItems.length>0)return;
+  G.shopItems=[];
+  let count=rand(4,7);
+  for(let i=0;i<count;i++){
+    let lv=clamp(G.level+rand(-2,3),1,50);
+    let isBoss=Math.random()<0.3;
+    let item=generateEquipment(lv,isBoss,Math.min(Math.floor((lv-1)/5),9));
+    item.shopPrice=Math.floor(item.sellPrice*2.5+rand(0,20));
+    G.shopItems.push(item);
+  }
+  G.shopRefreshDay=today;
+  saveGame();
+}
+
+function buyItem(itemId){
+  let item=G.shopItems.find(i=>i.id===itemId);
+  if(!item)return;
+  if(G.gold<item.shopPrice){addLog('金币不足！');return;}
+  G.gold-=item.shopPrice;
+  G.inventory.push(item);
+  G.shopItems=G.shopItems.filter(i=>i.id!==itemId);
+  saveGame();
+  renderShop();
+  playSound('equip');
+}
+
+function refreshShop(){
+  let cost=50;
+  if(G.gold<cost){addLog('金币不足！需要'+cost+'金币');return;}
+  G.gold-=cost;
+  G.shopItems=[];
+  generateShopItems();
+  renderShop();
+  playSound('ui');
+}
+
+function renderShop(){
+  generateShopItems();
+  let html='';
+  html+=`<div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">`;
+  html+=`<span style="font-size:14px">🏪 装备商店</span>`;
+  html+=`<button class="btn" onclick="refreshShop()" style="font-size:12px;padding:4px 10px">🔄 刷新 (50金币)</button>`;
+  html+=`</div>`;
+  html+=`<div style="color:#aaa;font-size:12px;margin-bottom:10px">金币: <span style="color:var(--gold)">${G.gold}</span></div>`;
+  for(let item of G.shopItems){
+    let rc=RARITY_CSS[item.rarity];
+    let rn=RARITY_NAMES[item.rarity];
+    let basePart=(item.baseAffixes||[]).map(a=>`${a.icon}+${fmt(a.value)}`).join(' ');
+    let randPart=item.affixes.map(a=>`${a.icon}${a.name}+${fmt(a.value)}${a.unit}`).join(' ');
+    let statsText=basePart+(basePart&&randPart?' | ':'')+randPart;
+    let canBuy=G.gold>=item.shopPrice;
+    html+=`<div class="bag-item" style="border-color:${rc}">`;
+    html+=`<div class="bi-icon" style="color:${rc}">${SLOT_ICONS[item.slot]}</div>`;
+    html+=`<div class="bi-info">`;
+    html+=`<div class="bi-name" style="color:${rc}">${item.name}</div>`;
+    html+=`<div class="bi-stats">${rn} LV${item.level} | ${statsText}</div>`;
+    html+=`</div>`;
+    html+=`<button class="btn btn-primary" onclick="buyItem('${item.id}')" ${canBuy?'':'disabled'} style="font-size:12px;padding:4px 10px;white-space:nowrap">💰${item.shopPrice}</button>`;
+    html+=`</div>`;
+  }
+  if(G.shopItems.length===0)html+=`<div style="text-align:center;color:#666;padding:20px">商店为空，请刷新</div>`;
+  document.getElementById('shop-list').innerHTML=html;
+}
+
+// ==================== XP & LEVEL ====================
+function addXP(amount){
+  G.xp+=amount;
+  let leveled=false;
+  while(G.xp>=xpToNext(G.level)){
+    G.xp-=xpToNext(G.level);
+    G.level++;
+    G.maxHp+=15;G.baseAttack+=3;G.baseDefense+=1;G.baseCrit+=1;
+    G.hp=G.maxHp; // full heal on level up
+    leveled=true;
+    pendingLevelUps.push(G.level);
+  }
+  if(leveled){
+    let s=getStats().stats;
+    G.maxHp=s.hp;
+    G.hp=G.maxHp;
+  }
+  return leveled;
+}
+
+// ==================== COMBAT ====================
+function createMonster(stageIdx,isBoss){
+  let stage=STAGES[stageIdx];
+  let lv=stage.mLv+(isBoss?2:rand(0,2));
+  let lf=1+lv*0.15;
+  let hp,atk,def,name,emoji;
+  if(isBoss){
+    name=stage.boss.split(' ').slice(1).join(' ');
+    emoji=stage.boss.split(' ')[0];
+    hp=Math.floor(lv*35*2.5);
+    atk=Math.floor(lv*5*2.5);
+    def=Math.floor(lv*2.5*2.5);
+  }else{
+    let m=pick(stage.monsters);
+    name=m.split(' ').slice(1).join(' ');
+    emoji=m.split(' ')[0];
+    hp=Math.floor(lv*35+rand(-10,10));
+    atk=Math.floor(lv*5+rand(-2,3));
+    def=Math.floor(lv*2.5+rand(-1,2));
+  }
+  return {name,emoji,level:lv,hp,maxHp:hp,attack:atk,defense:def,isBoss,
+    burnDmg:0,burnTurns:0,frozen:false};
+}
+
+let currentStageIdx=0;
+
+function startBattle(isBoss){
+  let stageIdx=currentStageIdx;
+  window._currentStageIdx=stageIdx;
+  // 保存连击状态（连击开启时自动延续到下一场）
+  let caActive=G.continuousAttack;
+  G.continuousAttack=false;
+  G.continuousCount=0;
+  clearTimeout(_caTimer);
+  battle={
+    monster:createMonster(stageIdx,isBoss),
+    isBoss,
+    stageIdx,
+    skillsUsed:{heavyStrike:false,heal:false,comboStrike:false},
+    undyingUsed:false,
+    shield:0,
+    potionStr:0,
+    turn:0,
+    critNext:false,
+    playerExtraTurn:false,
+    ended:false
+  };
+  // nature set: start shield
+  let ss=getStats();
+  for(let as of ss.activeSets){
+    for(let b of as.bonuses){
+      if(b.effect.startShield){
+        battle.shield=Math.floor(G.maxHp*b.effect.startShield/100);
+        addLog(`🌿 自然之灵激活！获得 ${battle.shield} 护盾`);
+      }
+    }
+  }
+  showScreen('battle');
+  renderBattle();
+  // 连击状态恢复并自动开启下一轮
+  if(caActive){
+    G.continuousAttack=true;
+    disableBattleActions(true);
+    scheduleNextAttack();
+    updateContinuousBtn();
+  }
+}
+
+function calcPlayerDamage(monster,isSkill){
+  let ss=getStats().stats;
+  let atk=ss.attack;
+  if(battle.potionStr>0)atk=Math.floor(atk*1.3);
+  let dmg=Math.floor(atk*randf(1,1.5));
+  let reduction=monster.defense/(monster.defense+50);
+  dmg=Math.floor(dmg*(1-reduction));
+  // boss killer artifact
+  if(monster.isBoss){
+    for(let i=0;i<6;i++){
+      let eq=G.equipment[i];
+      if(eq&&eq.artifactAffix&&eq.artifactAffix.id==='bosskiller'){
+        dmg=Math.floor(dmg*1.25);
+      }
+    }
+  }
+  // low hp boost (holy set)
+  for(let as of getStats().activeSets){
+    for(let b of as.bonuses){
+      if(b.effect.lowHpBoost&&G.hp<G.maxHp*0.3){
+        dmg=Math.floor(dmg*1.5);
+      }
+    }
+  }
+  return Math.max(1,dmg);
+}
+
+function doAttack(){
+  if(!battle||battle.ended)return;
+  let m=battle.monster;
+  let ss=getStats().stats;
+  let isCrit=Math.random()*100<ss.crit||battle.critNext;
+  battle.critNext=false;
+  let dmg=calcPlayerDamage(m);
+  let critMulti=2;
+  // flame set: crit 2.5x
+  for(let as of getStats().activeSets){
+    for(let b of as.bonuses){
+      if(b.effect.critMulti)critMulti=b.effect.critMulti;
+    }
+  }
+  if(isCrit){
+    dmg=Math.floor(dmg*critMulti);
+    // shadow set: extra true damage on crit
+    for(let as of getStats().activeSets){
+      for(let b of as.bonuses){
+        if(b.effect.critTrueDmg){
+          let trueDmg=Math.floor(ss.attack*b.effect.critTrueDmg/100);
+          dmg+=trueDmg;
+          addLog(`💀 暗影之眼：额外 ${trueDmg} 真实伤害！`);
+        }
+      }
+    }
+    // shadow set 6: crit chain
+    for(let as of getStats().activeSets){
+      for(let b of as.bonuses){
+        if(b.effect.critChain)battle.critNext=true;
+      }
+    }
+  }
+  m.hp-=dmg;
+  addLog(`你${isCrit?'暴击':'攻击'}了 ${m.emoji}${m.name}，造成 <span class="log-dmg">${dmg}</span> 伤害${isCrit?'！💥':''}`);
+  // lifesteal
+  if(ss.lifesteal>0){
+    let heal=Math.floor(dmg*ss.lifesteal/100);
+    G.hp=Math.min(G.maxHp,G.hp+heal);
+    addLog(`🩸 吸血恢复 ${heal} HP`);
+  }
+  // burn from artifact
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq&&eq.artifactAffix&&eq.artifactAffix.id==='burn'){
+      let burnDmg=Math.floor(dmg*0.15);
+      m.burnDmg=burnDmg;m.burnTurns=2;
+      addLog(`🔥 焚焰：灼烧 ${burnDmg}/回合`);
+      break;
+    }
+  }
+  // chain lightning artifact
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq&&eq.artifactAffix&&eq.artifactAffix.id==='chain'){
+      if(Math.random()<0.2){
+        addLog(`⚡ 雷霆触发！连锁闪电！`);
+      }
+      break;
+    }
+  }
+  showFloatText('monster-fighter',`-${dmg}`,isCrit?'crit':'dmg');
+  animate('m-emoji','shake');
+  if(isCrit)playSound('crit');
+  else playSound('attack');
+  if(m.hp<=0){m.hp=0;endBattle(true);return;}
+  monsterTurn();
+}
+
+function doSkill(skillId){
+  if(!battle||battle.ended)return;
+  if(battle.skillsUsed[skillId]){addLog('该技能本场已使用！');return;}
+  battle.skillsUsed[skillId]=true;
+  let ss=getStats().stats;
+  let m=battle.monster;
+  if(skillId==='heavyStrike'){
+    let dmg=calcPlayerDamage(m);
+    dmg=Math.floor(dmg*2);
+    m.hp-=dmg;
+    addLog(`💥 重击！对 ${m.name} 造成 <span class="log-crit">${dmg}</span> 伤害！`);
+    showFloatText('monster-fighter',`-${dmg}`,'crit');
+    animate('m-emoji','shake');
+    playSound('crit');
+    if(m.hp<=0){m.hp=0;endBattle(true);return;}
+  }else if(skillId==='heal'){
+    let heal=Math.floor(G.maxHp*0.3);
+    G.hp=Math.min(G.maxHp,G.hp+heal);
+    addLog(`💚 治疗！恢复 ${heal} HP`);
+    showFloatText('player-fighter',`+${heal}`,'heal');
+    playSound('heal');
+  }else if(skillId==='comboStrike'){
+    let totalDmg=0;
+    for(let i=0;i<3;i++){
+      let dmg=Math.floor(calcPlayerDamage(m)*0.5);
+      m.hp-=dmg;totalDmg+=dmg;
+      addLog(`🌀 连斩第${i+1}击：${dmg} 伤害`);
+    }
+    addLog(`🌀 连斩总计：<span class="log-dmg">${totalDmg}</span> 伤害！`);
+    showFloatText('monster-fighter',`-${totalDmg}`,'crit');
+    animate('m-emoji','shake');
+    playSound('crit');
+    if(m.hp<=0){m.hp=0;endBattle(true);return;}
+  }
+  monsterTurn();
+}
+
+function showPotionMenu(){
+  if(!battle||battle.ended)return;
+  let html='<div class="modal-title">🧪 使用道具</div>';
+  let hp=G.potions.health,sp=G.potions.strength;
+  html+=`<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">`;
+  html+=`<button class="btn" onclick="usePotion('health')" ${hp<=0?'disabled':''}>🧪 生命药水 ×${hp}<br><span style="font-size:11px;color:var(--text2)">恢复50% HP</span></button>`;
+  html+=`<button class="btn" onclick="usePotion('strength')" ${sp<=0?'disabled':''}>💎 力量药水 ×${sp}<br><span style="font-size:11px;color:var(--text2)">本场攻击+30%</span></button>`;
+  html+=`<button class="btn" onclick="closeModal()">取消</button>`;
+  html+=`</div>`;
+  showModal(html);
+}
+
+function usePotion(type){
+  if(!battle||battle.ended)return;
+  closeModal();
+  if(type==='health'&&G.potions.health>0){
+    G.potions.health--;
+    let potionBoost=0;
+    for(let as of getStats().activeSets){
+      for(let b of as.bonuses){
+        if(b.effect.potionBoost)potionBoost=b.effect.potionBoost;
+      }
+    }
+    let heal=Math.floor(G.maxHp*(50+potionBoost)/100);
+    G.hp=Math.min(G.maxHp,G.hp+heal);
+    addLog(`🧪 使用生命药水，恢复 ${heal} HP`);
+    showFloatText('player-fighter',`+${heal}`,'heal');
+    playSound('heal');
+  }else if(type==='strength'&&G.potions.strength>0){
+    G.potions.strength--;
+    battle.potionStr=1;
+    addLog(`💎 使用力量药水，攻击+30%！`);
+  }
+  renderBattle();
+}
+
+function monsterTurn(){
+  if(!battle||battle.ended)return;
+  battle.turn++;
+  let m=battle.monster;
+  // regen (nature set)
+  for(let as of getStats().activeSets){
+    for(let b of as.bonuses){
+      if(b.effect.regen){
+        let heal=Math.floor(G.maxHp*b.effect.regen/100);
+        G.hp=Math.min(G.maxHp,G.hp+heal);
+        addLog(`🌿 自然之愈：恢复 ${heal} HP`);
+      }
+    }
+  }
+  // burn damage on monster
+  if(m.burnTurns>0){
+    m.hp-=m.burnDmg;m.burnTurns--;
+    addLog(`🔥 ${m.name}灼烧受到 ${m.burnDmg} 伤害`);
+    if(m.hp<=0){m.hp=0;endBattle(true);return;}
+  }
+  // frozen check
+  if(m.frozen){
+    m.frozen=false;
+    addLog(`❄️ ${m.name}被冻结，无法行动！`);
+    renderBattle();
+    checkExtraTurn();
+    return;
+  }
+  // dodge check
+  let ss=getStats().stats;
+  if(Math.random()*100<ss.dodge){
+    addLog(`💨 你闪避了 ${m.name} 的攻击！`);
+    showFloatText('player-fighter','闪避!','miss');
+    // thunder set: counter attack
+    for(let as of getStats().activeSets){
+      for(let b of as.bonuses){
+        if(b.effect.counterAtk){
+          let counterDmg=ss.attack;
+          m.hp-=counterDmg;
+          addLog(`⚡ 雷霆之怒：反击 ${counterDmg} 伤害！`);
+          showFloatText('monster-fighter',`-${counterDmg}`,'dmg');
+          if(m.hp<=0){m.hp=0;endBattle(true);return;}
+        }
+      }
+    }
+    playSound('miss');
+    renderBattle();
+    checkExtraTurn();
+    return;
+  }
+  // monster attacks
+  let dmg=Math.floor(m.attack*randf(1,1.3));
+  let reduction=ss.defense/(ss.defense+50);
+  dmg=Math.floor(dmg*(1-reduction));
+  // fortress artifact
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq&&eq.artifactAffix&&eq.artifactAffix.id==='fortress'){
+      dmg=Math.floor(dmg*0.8);break;
+    }
+  }
+  // frost set: damage reduce
+  for(let as of getStats().activeSets){
+    for(let b of as.bonuses){
+      if(b.effect.damageReduce)dmg=Math.floor(dmg*(1-b.effect.damageReduce/100));
+      if(b.effect.lowHpBoost&&G.hp<G.maxHp*0.3)dmg=Math.floor(dmg*0.5);
+    }
+  }
+  dmg=Math.max(1,dmg);
+  // shield absorb
+  if(battle.shield>0){
+    if(dmg<=battle.shield){
+      battle.shield-=dmg;
+      addLog(`🛡️ 护盾吸收了 ${dmg} 伤害（剩余${battle.shield}）`);
+      dmg=0;
+    }else{
+      dmg-=battle.shield;
+      addLog(`🛡️ 护盾吸收了 ${battle.shield} 伤害`);
+      battle.shield=0;
+    }
+  }
+  G.hp-=dmg;
+  addLog(`${m.emoji}${m.name} 攻击你，造成 <span class="log-dmg">${dmg}</span> 伤害`);
+  if(dmg>0){
+    showFloatText('player-fighter',`-${dmg}`,'dmg');
+    animate('p-emoji','shake');
+  }
+  // undying artifact
+  if(G.hp<=0){
+    for(let i=0;i<6;i++){
+      let eq=G.equipment[i];
+      if(eq&&eq.artifactAffix&&eq.artifactAffix.id==='undying'&&!battle.undyingUsed){
+        G.hp=1;battle.undyingUsed=true;
+        addLog(`🛡️ 不灭之力！你在致命一击中存活！`);
+        showFloatText('player-fighter','不灭!','crit');
+        break;
+      }
+    }
+  }
+  // frost set: freeze chance
+  if(G.hp>0){
+    for(let as of getStats().activeSets){
+      for(let b of as.bonuses){
+        if(b.effect.freeze&&Math.random()<0.25){
+          m.frozen=true;
+          addLog(`❄️ 冰霜之域：${m.name}被冻结！`);
+        }
+      }
+    }
+  }
+  playSound('hit');
+  if(G.hp<=0){G.hp=0;endBattle(false);return;}
+  checkExtraTurn();
+}
+
+function checkExtraTurn(){
+  // time artifact
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq&&eq.artifactAffix&&eq.artifactAffix.id==='time'){
+      if(Math.random()<0.15){
+        addLog(`🌀 时停触发！额外行动1次！`);
+        renderBattle();
+        // 连击开启时立即继续攻击，否则给玩家手动操作机会
+        if(G.continuousAttack){
+          setTimeout(()=>{if(G.continuousAttack&&battle&&!battle.ended)doAttack();},300);
+          return;
+        }
+        return; // player gets another turn
+      }
+    }
+  }
+  // thunder set: extra turn
+  for(let as of getStats().activeSets){
+    for(let b of as.bonuses){
+      if(b.effect.extraTurn&&Math.random()*100<b.effect.extraTurn){
+        addLog(`⚡ 雷霆之速：额外行动！`);
+        renderBattle();
+        if(G.continuousAttack){
+          setTimeout(()=>{if(G.continuousAttack&&battle&&!battle.ended)doAttack();},300);
+          return;
+        }
+        return;
+      }
+    }
+  }
+  renderBattle();
+  // 连击状态持续（不在此处检查battle状态，由scheduleNextAttack内部保证）
+  if(G.continuousAttack)scheduleNextAttack();
+}
+
+function doFlee(){
+  if(!battle||battle.ended)return;
+  let chance=battle.isBoss?30:80;
+  if(Math.random()*100<chance){
+    addLog('🏃 逃跑成功！');
+    battle.ended=true;
+    setTimeout(()=>showScreen('stagesel'),800);
+  }else{
+    addLog('🏃 逃跑失败！');
+    monsterTurn();
+  }
+}
+
+// ==================== CONTINUOUS ATTACK ====================
+let _caTimer=null;
+function updateContinuousBtn(){
+  let btn=document.getElementById('btn-auto-attack');
+  if(!btn)return;
+  let active=G.continuousAttack&&battle&&!battle.ended;
+  btn.style.background=active?'#660000':'var(--card2)';
+  btn.style.color=active?'#ff4444':'var(--text)';
+  btn.textContent=active?(G.continuousCount>0?`🔁 连击中(${G.continuousCount})`:'🔁 连击中'):'🔁 连击';
+}
+function scheduleNextAttack(){
+  if(!G.continuousAttack||!battle||battle.ended)return;
+  _caTimer=setTimeout(()=>{
+    if(!battle||battle.ended||!G.continuousAttack)return;
+    doAttack();
+  },600);
+}
+function toggleContinuousAttack(){
+  if(!battle||battle.ended)return;
+  G.continuousAttack=!G.continuousAttack;
+  if(G.continuousAttack){
+    G.continuousCount=0;
+    disableBattleActions(true);
+    scheduleNextAttack();
+  }else{
+    clearTimeout(_caTimer);
+    disableBattleActions(false);
+  }
+  updateContinuousBtn();
+}
+function disableBattleActions(disabled){
+  let btns=document.querySelectorAll('#battle-actions .btn:not(#btn-auto-attack):not(#btn-auto-sell):not(#btn-auto-pickup)');
+  btns.forEach(b=>b.disabled=disabled);
+}
+
+function endBattle(won){
+  battle.ended=true;
+  G.continuousCount=0;
+  clearTimeout(_caTimer);
+  updateContinuousBtn();
+  disableBattleActions(false);
+  if(won){
+    let m=battle.monster;
+    let xpGain=m.isBoss?m.level*20:m.level*8;
+    let goldGain=m.isBoss?m.level*15:m.level*3;
+    addLog(`🎉 胜利！获得 ${xpGain} 经验，${goldGain} 金币`);
+    G.gold+=goldGain;
+    let leveled=addXP(xpGain);
+    // luck
+    let drop=generateEquipment(STAGES[battle.stageIdx].mLv,m.isBoss,battle.stageIdx);
+    let isHighDrop=['L','M','S'].includes(drop.rarity);
+    if(isHighDrop)G.luck=0;else G.luck=Math.min(G.luck+2,50);
+    // boss killed
+    if(m.isBoss){
+      G.bossKilled[battle.stageIdx]=true;
+      G.stageCleared[battle.stageIdx]=true;
+      G.potions.health=3;G.potions.strength=1;
+      addLog('🧪 药水已补满！');
+    }
+    saveGame();
+    setTimeout(()=>{
+      showLootModal(xpGain,goldGain,drop,leveled);
+    },600);
+  }else{
+    addLog('💀 战斗失败...');
+    G.continuousAttack=false; // 死亡才关闭连击
+    G.hp=Math.floor(G.maxHp*0.3);
+    saveGame();
+    setTimeout(()=>{
+      let html='<div class="loot-box">';
+      html+=`<div style="font-size:48px;margin-bottom:12px">💀</div>`;
+      html+=`<div class="modal-title" style="color:#ff4444">战斗失败</div>`;
+      html+=`<p style="color:var(--text2);margin:8px 0">你被击败了，但经验仍会保留</p>`;
+      html+=`<p style="margin:8px 0">已恢复至 30% HP</p>`;
+      html+=`<button class="btn btn-primary" onclick="closeModal();showScreen('home')" style="margin-top:16px">返回主城</button>`;
+      html+='</div>';
+      showModal(html);
+    },800);
+  }
+}
+
+// ==================== BATTLE LOG ====================
+function addLog(text){
+  if(!battle)return;
+  let log=document.getElementById('battle-log');
+  let line=document.createElement('div');
+  line.className='log-line';
+  line.innerHTML=text;
+  log.appendChild(line);
+  log.scrollTop=log.scrollHeight;
+}
+
+// ==================== ANIMATIONS ====================
+function showFloatText(parentId,text,type){
+  let parent=document.getElementById(parentId);
+  if(!parent)return;
+  let el=document.createElement('div');
+  el.className='float-text '+type;
+  el.textContent=text;
+  el.style.left=parent.offsetLeft+parent.offsetWidth/2-20+'px';
+  el.style.top=parent.offsetTop+'px';
+  document.getElementById('battle-arena').appendChild(el);
+  setTimeout(()=>el.remove(),1000);
+}
+
+function animate(id,cls){
+  let el=document.getElementById(id);
+  if(!el)return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(()=>el.classList.remove(cls),300);
+}
+
+// ==================== MODALS ====================
+function showModal(html){
+  document.getElementById('modal-box').innerHTML=html;
+  document.getElementById('modal-overlay').classList.add('active');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('active');
+  // process pending level ups
+  if(pendingLevelUps.length>0){
+    let lv=pendingLevelUps.shift();
+    showLevelUpModal(lv);
+    return;
+  }
+  // after all modals, return to previous screen if battle just ended
+  if(window._afterLootReturnScreen){
+    let target=window._afterLootReturnScreen;
+    window._afterLootReturnScreen=null;
+    showScreen(target);
+  }
+}
+
+function showLootModal(xp,gold,drop,leveled){
+  let rc=RARITY_CSS[drop.rarity];
+  let rn=RARITY_NAMES[drop.rarity];
+  let html='<div class="loot-box">';
+  html+=`<div class="loot-xp" style="color:var(--text2)">经验 <span>+${xp}</span> | 金币 <span>+${gold}</span></div>`;
+  // rarity flash
+  if(['M','S','L'].includes(drop.rarity)){
+    html+=`<div class="loot-rarity-flash" style="--flash-color:${rc};border-color:${rc}"></div>`;
+    if(drop.rarity==='M')html+=`<div style="font-size:28px;color:${rc};font-weight:bold;margin:8px 0;animation:levelBounce .6s">🔴 神器降临！</div>`;
+    if(drop.rarity==='S')html+=`<div style="font-size:28px;color:${rc};font-weight:bold;margin:8px 0;animation:levelBounce .6s">🟢 套装部件！</div>`;
+  }
+  html+=`<div class="loot-item-reveal" style="color:var(--text)">`;
+  html+=`<div class="loot-item-icon">${SLOT_ICONS[drop.slot]}</div>`;
+  html+=`<div class="loot-item-name" style="color:${rc}">${drop.name}</div>`;
+  html+=`<div style="font-size:13px;color:${rc}">${rn} | LV ${drop.level}</div>`;
+  html+=`<div style="margin:8px 0;text-align:left">`;
+  if(drop.baseAffixes&&drop.baseAffixes.length>0){
+    html+=`<div style="font-size:11px;color:var(--gold);padding:2px 0">★ 基础属性</div>`;
+    for(let a of drop.baseAffixes){
+      html+=`<div style="font-size:12px;padding:2px 0;color:${statColor(a.type)}">${a.icon} ${a.name} <span style="color:var(--gold)">+${fmt(a.value)}${a.unit}</span></div>`;
+    }
+  }
+  html+=`<div style="font-size:11px;color:${rc};padding:2px 0">✦ 随机词缀</div>`;
+  for(let a of drop.affixes){
+    html+=`<div style="font-size:12px;padding:2px 0;color:${statColor(a.type)}">${a.icon} ${a.name} <span style="color:${rc}">+${fmt(a.value)}${a.unit}</span></div>`;
+  }
+  if(drop.artifactAffix){
+    html+=`<div style="font-size:13px;color:#ff2222;font-weight:bold;padding:4px 0">${drop.artifactAffix.name}<br><span style="font-size:11px;font-weight:normal">${drop.artifactAffix.desc}</span></div>`;
+  }
+  if(drop.setId){
+    html+=`<div style="font-size:12px;color:#22ff44;padding:4px 0">🟢 ${drop.setName}套装</div>`;
+  }
+  html+=`</div></div>`;
+  html+=`<div style="display:flex;gap:8px;margin-top:12px">`;
+  html+=`<button class="btn btn-primary" onclick="pickupItem()" style="flex:1">📥 拾取</button>`;
+  html+=`<button class="btn" onclick="discardItem()" style="flex:1">🗑️ 丢弃</button>`;
+  html+=`</div>`;
+  if(G.autoSellThreshold){
+    let th=G.autoSellThreshold;
+    let sellNow=rarityRank(drop.rarity)<=rarityRank(th);
+    html+=`<div style="margin-top:8px;font-size:12px;color:var(--text2)">自动卖出：<b style="color:${RARITY_CSS[th]}">${RARITY_NAMES[th]}及以下</b>`;
+    if(sellNow)html+=` → <span style="color:#ff9944">满足，将自动卖出</span>`;
+    else html+=` → <span style="color:var(--text3)">不满足（当前物品为${rn}，品质更高）</span>`;
+    html+=`</div>`;
+  }
+  html+='</div>';
+  window._pendingDrop=drop;
+  window._afterLootReturnScreen='stagesel';
+  // level up already queued in addXP(), no need to push again
+  if(G.autoPickup){
+    pickupItem();
+    return;
+  }
+  showModal(html);
+  playSound(drop.rarity==='M'?'mythic':drop.rarity==='S'?'set':drop.rarity==='L'?'legend':'drop');
+}
+
+function updateAutoPickupBtn(){
+  let btn=document.getElementById('btn-auto-pickup');
+  if(!btn)return;
+  if(G.autoPickup){
+    btn.style.background='#22ff44';
+    btn.style.color='#000';
+    btn.style.fontWeight='bold';
+    btn.textContent='📥 拾取(开)';
+  }else{
+    btn.style.background='';
+    btn.style.color='';
+    btn.style.fontWeight='';
+    btn.textContent='📥 拾取';
+  }
+}
+function toggleAutoPickup(){
+  G.autoPickup=!G.autoPickup;
+  saveGame();
+  updateAutoPickupBtn();
+}
+function rarityRank(r){let idx=['N','R','U','E','L','M','S'].indexOf(r);return idx<0?0:idx;}
+function showAutoSellModal(){
+  let current=G.autoSellThreshold;
+  let html='<div style="font-size:14px;font-weight:bold;color:var(--gold);margin-bottom:12px">💰 自动卖出设置</div>';
+  html+='<div style="font-size:12px;color:var(--text2);margin-bottom:10px">当前阈值：';
+  if(current){
+    html+=`<b style="color:${RARITY_CSS[current]}">${RARITY_NAMES[current]}及以下</b> — 该品质及更差的装备将自动卖出`;
+  }else{
+    html+='<span style="color:var(--text3)">未设置（关闭）</span>';
+  }
+  html+='</div>';
+  html+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">';
+  for(let r of ['N','R','U','E','L']){
+    let active=current===r;
+    html+=`<button class="btn" onclick="setAutoSell('${r}')" style="flex:1;color:${RARITY_CSS[r]};${active?'background:'+RARITY_CSS[r]+';color:#000;font-weight:bold':''}">${RARITY_NAMES[r]}<br><span style="font-size:10px">${r}级</span></button>`;
+  }
+  html+='</div>';
+  html+='<div style="font-size:11px;color:var(--text2);text-align:center">设置后，拾取该品质及更差的装备将自动卖出</div>';
+  html+='<button class="btn btn-primary" onclick="closeModal()" style="width:100%;margin-top:12px">确定</button>';
+  if(current){
+    html+='<button class="btn" onclick="clearAutoSell()" style="width:100%;margin-top:8px">关闭自动卖出</button>';
+  }
+  showModal(html);
+}
+function setAutoSell(r){
+  G.autoSellThreshold=r;
+  saveGame();
+  closeModal();
+}
+function clearAutoSell(){
+  G.autoSellThreshold=null;
+  saveGame();
+  closeModal();
+}
+
+function pickupItem(){
+  let item=window._pendingDrop;
+  window._pendingDrop=null;
+  closeModal();
+  if(!item)return;
+  // check auto-sell threshold (rarity <= threshold → sell)
+  if(G.autoSellThreshold&&rarityRank(item.rarity)<=rarityRank(G.autoSellThreshold)){
+    let price=calcSellPrice(item);
+    G.gold+=price;
+    addLog(`💰 自动卖出：${item.name} +${price}金币`);
+    saveGame();
+    if(G.hp>Math.floor(G.maxHp*0.2)){
+      startBattle(false);
+    }else{
+      showScreen('stagesel');
+    }
+    return;
+  }
+  G.inventory.push(item);
+  saveGame();
+  if(G.hp>Math.floor(G.maxHp*0.2)){
+    startBattle(false);
+  }else{
+    showScreen('stagesel');
+  }
+}
+
+function calcSellPrice(item){
+  let base=(item.level||1)*8;
+  let mul=item.rarity==='M'?20:item.rarity==='L'?10:item.rarity==='S'?5:item.rarity==='E'?2:item.rarity==='U'?1.5:1;
+  return Math.floor(base*mul);
+}
+
+function discardItem(){
+  window._pendingDrop=null;
+  closeModal();
+  if(G.hp>Math.floor(G.maxHp*0.2)){
+    startBattle(false);
+  }else{
+    showScreen('stagesel');
+  }
+}
+
+function showLevelUpModal(lv){
+  let html='<div class="levelup-box">';
+  html+=`<div style="font-size:14px;color:var(--gold)">升级了！</div>`;
+  html+=`<div class="lu-level">LV ${lv}</div>`;
+  html+=`<div class="lu-stats">`;
+  html+=`<div class="lu-stat-row"><span>❤️ HP</span><span class="new">+15 → ${G.maxHp}</span></div>`;
+  html+=`<div class="lu-stat-row"><span>⚔️ 攻击</span><span class="new">+3 → ${G.baseAttack}</span></div>`;
+  html+=`<div class="lu-stat-row"><span>🛡️ 防御</span><span class="new">+1 → ${G.baseDefense}</span></div>`;
+  html+=`<div class="lu-stat-row"><span>💥 暴击</span><span class="new">+1% → ${G.baseCrit}%</span></div>`;
+  html+=`</div>`;
+  html+=`<button class="btn btn-gold" onclick="closeModal()" style="margin-top:12px">太棒了！</button>`;
+  html+='</div>';
+  showModal(html);
+  playSound('levelup');
+}
+
+// ==================== ITEM DETAIL MODAL ====================
+function showItemDetail(item,source,idx,fromWarehouse){
+  let rc=RARITY_CSS[item.rarity];
+  let rn=RARITY_NAMES[item.rarity];
+  let html=`<div class="item-detail-header">`;
+  html+=`<div class="item-detail-icon">${SLOT_ICONS[item.slot]}</div>`;
+  html+=`<div class="item-detail-name" style="color:${rc}">${item.name}</div>`;
+  html+=`<div class="item-detail-level" style="color:${rc}">${rn} | ${SLOT_NAMES[item.slot]} | LV ${item.level}</div>`;
+  html+=`</div>`;
+  html+=`<div class="affix-list">`;
+  // Base stats (fixed per slot+level)
+  if(item.baseAffixes&&item.baseAffixes.length>0){
+    html+=`<div style="font-size:11px;color:var(--gold);padding:2px 0;margin-bottom:2px">★ 基础属性</div>`;
+    for(let a of item.baseAffixes){
+      html+=`<div class="affix-item"><span class="affix-dot" style="background:var(--gold)"></span>${a.icon} ${a.name} +${fmt(a.value)}${a.unit}</div>`;
+    }
+  }
+  // Random affixes
+  html+=`<div style="font-size:11px;color:${rc};padding:2px 0;margin-top:4px;margin-bottom:2px">✦ 随机词缀</div>`;
+  for(let a of item.affixes){
+    html+=`<div class="affix-item"><span class="affix-dot" style="background:${rc}"></span>${a.icon} ${a.name} +${fmt(a.value)}${a.unit}</div>`;
+  }
+  if(item.artifactAffix){
+    html+=`<div class="affix-item artifact"><span class="affix-dot" style="background:#ff2222"></span>${item.artifactAffix.name}<br><span style="font-size:11px;font-weight:normal">${item.artifactAffix.desc}</span></div>`;
+  }
+  if(item.setId){
+    let set=SETS.find(s=>s.id===item.setId);
+    let cnt=0;
+    for(let i=0;i<6;i++){if(G.equipment[i]&&G.equipment[i].setId===item.setId)cnt++;}
+    html+=`<div style="color:#22ff44;padding:6px 0;font-size:13px">🟢 ${set.name}套装 (${cnt}/6)</div>`;
+    for(let b of set.bonuses){
+      let active=cnt>=b.count;
+      html+=`<div style="font-size:12px;padding:2px 0;color:${active?'#22ff44':'#666'}">`;
+      html+=`${active?'✅':'⬜'} ${b.count}件: ${b.name} - ${b.desc}</div>`;
+    }
+  }
+  html+=`</div>`;
+  // compare with current
+  if(source==='bag'){
+    let current=G.equipment[item.slot];
+    if(current){
+      html+=`<div class="compare-section"><div style="font-weight:bold;margin-bottom:4px">📋 对比当前装备：${current.name}</div>`;
+      let newStats={hp:0,attack:0,defense:0,crit:0,dodge:0,lifesteal:0};
+      let oldStats={hp:0,attack:0,defense:0,crit:0,dodge:0,lifesteal:0};
+      for(let a of[...(item.baseAffixes||[]),...item.affixes])newStats[a.type]+=a.value;
+      for(let a of[...(current.baseAffixes||[]),...current.affixes])oldStats[a.type]+=a.value;
+      for(let key of ['hp','attack','defense','crit','dodge','lifesteal']){
+        let diff=newStats[key]-oldStats[key];
+        if(diff!==0){
+          let _af=AFFIX_POOL.find(a=>a.type===key);let label=_af?_af.name:key;
+          html+=`<div>${label}: ${diff>0?`<span class="cmp-better">+${fmt(diff)}</span>`:`<span class="cmp-worse">${fmt(diff)}</span>`}</div>`;
+        }
+      }
+      html+=`</div>`;
+    }
+  }
+  html+=`<div class="item-actions">`;
+  if(source==='bag'){
+    html+=`<button class="btn btn-primary" onclick="equipFromModal('${item.id}')">穿上</button>`;
+    html+=`<button class="btn btn-danger" onclick="sellFromModal('${item.id}')">出售 💰${item.sellPrice}</button>`;
+    html+=`<button class="btn" onclick="toWarehouseFromModal('${item.id}')">📦 存入仓库</button>`;
+  }else if(source==='equipped'){
+    html+=`<button class="btn" onclick="unequipFromModal(${item.slot})">卸下</button>`;
+  }else if(source==='warehouse'){
+    html+=`<button class="btn btn-primary" onclick="retrieveFromWarehouse(${idx})">📦 取回背包</button>`;
+  }
+  html+=`<button class="btn" onclick="closeModal()">关闭</button>`;
+  html+=`</div>`;
+  window._detailItem=item;
+  window._detailSource=source;
+  window._detailIdx=idx;
+  showModal(html);
+}
+
+function equipFromModal(id){
+  let item=G.inventory.find(i=>i.id===id);
+  if(item){equipItem(item);closeModal();renderInventory();}
+}
+function sellFromModal(id){
+  let item=G.inventory.find(i=>i.id===id);
+  if(!item){closeModal();return;}
+  let html=`<div style="text-align:center">`;
+  html+=`<div style="font-size:16px;margin-bottom:12px;color:var(--gold)">确认出售</div>`;
+  html+=`<div style="margin-bottom:16px">确定要出售 <span style="color:${RARITY_CSS[item.rarity]}">${item.name}</span> 吗？<br>可获得 <span style="color:var(--gold)">${item.sellPrice} 金币</span></div>`;
+  html+=`<div style="display:flex;gap:8px">`;
+  html+=`<button class="btn btn-danger" onclick="confirmSellItem('${id}')" style="flex:1">确认出售</button>`;
+  html+=`<button class="btn" onclick="closeModal()" style="flex:1">取消</button>`;
+  html+=`</div>`;
+  showModal(html);
+}
+
+function confirmSellItem(id){
+  let item=G.inventory.find(i=>i.id===id);
+  if(!item){closeModal();return;}
+  sellItem(item);
+  closeModal();
+  renderInventory();
+}
+
+function toWarehouseFromModal(id){
+  let idx=G.inventory.findIndex(i=>i.id===id);
+  if(idx>=0)inventoryToWarehouse(idx);
+}
+
+function unequipFromModal(slot){
+  unequipItem(slot);closeModal();renderInventory();
+}
+
+// ==================== WAREHOUSE FUNCTIONS ====================
+function renderWarehouse(){
+  if(!G.warehouse)G.warehouse=[];
+  let wh=G.warehouse;
+  document.getElementById('wh-count').textContent=`(${wh.length}/50)`;
+  let html='';
+  if(wh.length===0){
+    html='<div style="text-align:center;color:var(--text2);padding:20px">仓库为空<br>💡 从背包装备存入</div>';
+  }else{
+    for(let i=0;i<wh.length;i++){
+      let item=wh[i];
+      let rarity=item.rarity||'N';
+      let color=RARITY_CSS[rarity]||'#888';
+      let nameWithSet=item.setName?item.setName:item.name;
+      html+=`<div class="bag-item" style="border-color:${color}" onclick="showItemDetail(G.warehouse[${i}],'warehouse',${i})">`;
+      html+=`<div class="bi-icon">${SLOT_ICONS[item.slot]||'📦'}</div>`;
+      html+=`<div class="bi-info"><div class="bi-name" style="color:${color}">${nameWithSet}</div>`;
+      html+=`<div class="bi-stats">LV ${item.level} | ${fmt(item.attack||0)}攻 ${fmt(item.defense||0)}防</div></div>`;
+      html+=`<button class="btn btn-sm" onclick="event.stopPropagation();retrieveFromWarehouse(${i})">取回背包</button>`;
+      html+=`</div>`;
+    }
+  }
+  document.getElementById('wh-list').innerHTML=html;
+}
+
+function retrieveFromWarehouse(idx){
+  if(!G.warehouse)G.warehouse=[];
+  if(!G.inventory)G.inventory=[];
+  if(idx<0||idx>=G.warehouse.length)return;
+  if(G.inventory.length>=50){alert('背包已满（50/50）！');return;}
+  let item=G.warehouse.splice(idx,1)[0];
+  G.inventory.push(item);
+  saveGame();
+  renderWarehouse();
+  updateTopBar();
+  showToast('📦 已取回：'+item.name);
+}
+
+function inventoryToWarehouse(idx){
+  if(!G.inventory)G.inventory=[];
+  if(!G.warehouse)G.warehouse=[];
+  if(idx<0||idx>=G.inventory.length)return;
+  if(G.warehouse.length>=50){alert('仓库已满（50/50）！');return;}
+  let item=G.inventory.splice(idx,1)[0];
+  G.warehouse.push(item);
+  saveGame();
+  renderInventory();
+  updateTopBar();
+  showToast('📦 已存入仓库：'+item.name);
+}
+
+// ==================== SCREENS ====================
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  let el=document.getElementById('screen-'+name);
+  if(el)el.classList.add('active');
+  // render
+  if(name==='home')renderHome();
+  else if(name==='map')renderMap();
+  else if(name==='stagesel')renderStageSelect();
+  else if(name==='inventory')renderInventory();
+  else if(name==='warehouse')renderWarehouse();
+  else if(name==='character')renderCharacter();
+  else if(name==='shop')renderShop();
+  if(name==='battle')updateAutoPickupBtn();
+  updateTopBar();
+}
+
+function updateTopBar(){
+  document.getElementById('tb-name').textContent=G.name;
+  document.getElementById('tb-lv').textContent='LV '+G.level;
+  let pct=Math.max(0,Math.min(100,(G.hp/G.maxHp)*100));
+  document.getElementById('tb-hp-fill').style.width=pct+'%';
+  document.getElementById('tb-hp-text').textContent=G.hp+'/'+G.maxHp;
+  document.getElementById('tb-gold').textContent='💰 '+G.gold;
+}
+
+function renderHome(){
+  document.getElementById('home-name').textContent=G.name;
+  document.getElementById('home-lv').textContent='LV '+G.level;
+  updateAvatarDisplay();
+  let xpPct=(G.xp/xpToNext(G.level))*100;
+  document.getElementById('home-xp').style.width=xpPct+'%';
+  document.getElementById('home-xp-text').textContent=`${G.xp} / ${xpToNext(G.level)} XP`;
+  let ss=getStats().stats;
+  let statsHtml='';
+  statsHtml+=`<div class="stat-pill"><div class="val" style="color:#ff4444">${ss.hp}</div><div class="label">❤️ 生命</div></div>`;
+  statsHtml+=`<div class="stat-pill"><div class="val" style="color:#ff8844">${ss.attack}</div><div class="label">⚔️ 攻击</div></div>`;
+  statsHtml+=`<div class="stat-pill"><div class="val" style="color:#4488ff">${ss.defense}</div><div class="label">🛡️ 防御</div></div>`;
+  statsHtml+=`<div class="stat-pill"><div class="val" style="color:var(--gold)">${fmt(ss.crit)}%</div><div class="label">💥 暴击</div></div>`;
+  statsHtml+=`<div class="stat-pill"><div class="val" style="color:#44ff44">${fmt(ss.dodge)}%</div><div class="label">💨 闪避</div></div>`;
+  statsHtml+=`<div class="stat-pill"><div class="val" style="color:#ff44aa">${fmt(ss.lifesteal)}%</div><div class="label">🩸 吸血</div></div>`;
+  document.getElementById('home-stats').innerHTML=statsHtml;
+  let eqHtml='';
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq){
+      eqHtml+=`<div class="equip-slot-mini" onclick="showItemDetail(G.equipment[${i}],'equipped')" style="border-color:${RARITY_CSS[eq.rarity]}">${SLOT_ICONS[i]}</div>`;
+    }else{
+      eqHtml+=`<div class="equip-slot-mini empty">${SLOT_ICONS[i]}</div>`;
+    }
+  }
+  document.getElementById('home-equip').innerHTML=eqHtml;
+}
+
+function renderMap(){
+  const POS=[
+    {x:15,y:88},{x:32,y:72},{x:18,y:54},{x:45,y:42},
+    {x:28,y:26},{x:58,y:18},{x:75,y:30},{x:82,y:52},
+    {x:68,y:72},{x:88,y:85}
+  ];
+  let pathSvg='';
+  for(let i=1;i<10;i++){
+    let a=POS[i-1],b=POS[i];
+    let unlocked=i===0||G.bossKilled[i-1]||G.stageCleared[i-1];
+    pathSvg+=`<line x1="${a.x}%" y1="${a.y}%" x2="${b.x}%" y2="${b.y}%" stroke="${unlocked?'rgba(255,215,0,.25)':'rgba(100,100,100,.15)'}" stroke-width="2" stroke-dasharray="6,4"/>`;
+  }
+  document.getElementById('map-paths').innerHTML=pathSvg;
+  let nodesHtml='';
+  for(let i=0;i<10;i++){
+    let s=STAGES[i];
+    let p=POS[i];
+    let cleared=G.stageCleared[i];
+    let unlocked=i===0||G.bossKilled[i-1]||G.stageCleared[i-1];
+    let isCurrent=unlocked&&!cleared;
+    let cls=cleared?'cleared':isCurrent?'current':'locked';
+    let hint=cleared?'✅ 已通关':isCurrent?'🔓 可进入':'🔒 未解锁';
+    nodesHtml+=`<div class="map-node ${cls}" style="left:${p.x}%;top:${p.y}%" onclick="${unlocked?`selectStage(${i})`:''}">`;
+    nodesHtml+=`<div class="map-node-dot">${s.icon}</div>`;
+    nodesHtml+=`<div class="map-node-label">第${i+1}章</div>`;
+    nodesHtml+=`<div class="map-node-hint">${s.name}</div>`;
+    if(cleared)nodesHtml+=`<div class="map-node-hint" style="color:#44ff44">${hint}</div>`;
+    else if(isCurrent)nodesHtml+=`<div class="map-node-hint" style="color:var(--gold)">${hint}</div>`;
+    else nodesHtml+=`<div class="map-node-hint">${hint}</div>`;
+    nodesHtml+=`</div>`;
+  }
+  document.getElementById('map-nodes').innerHTML=nodesHtml;
+}
+
+function selectStage(idx){
+  currentStageIdx=idx;
+  showScreen('stagesel');
+}
+
+function renderStageSelect(){
+  let s=STAGES[currentStageIdx];
+  document.getElementById('ss-title').textContent=`第${currentStageIdx+1}章：${s.name}`;
+  let ss=getStats().stats;
+  let info=`<div style="font-size:13px;line-height:1.8">`;
+  info+=`<div>${s.icon} ${s.desc}</div>`;
+  info+=`<div>普通怪物：${s.monsters.join('、')}</div>`;
+  info+=`<div>BOSS：${s.boss}</div>`;
+  info+=`<div>怪物等级：${s.mLv}~${s.mLv+2}</div>`;
+  info+=`<div style="margin-top:4px;color:var(--text2)">你的属性：⚔️${fmt(ss.attack)} 🛡️${fmt(ss.defense)} ❤️${fmt(ss.hp)}</div>`;
+  info+=`</div>`;
+  document.getElementById('ss-info').innerHTML=info;
+  let bossBtn=document.getElementById('ss-boss');
+  bossBtn.disabled=false;
+  if(G.bossKilled[currentStageIdx]){
+    bossBtn.textContent='👑 再次挑战BOSS（已通关）';
+  }
+}
+
+function renderBattle(){
+  if(!battle)return;
+  let m=battle.monster;
+  document.getElementById('m-emoji').textContent=m.emoji;
+  document.getElementById('m-name').textContent=(m.isBoss?'👑 ':'')+m.name+' LV'+m.level;
+  let mPct=Math.max(0,(m.hp/m.maxHp)*100);
+  document.getElementById('m-hp-fill').style.width=mPct+'%';
+  document.getElementById('m-hp-text').textContent=m.hp+'/'+m.maxHp;
+  document.getElementById('p-name').textContent=G.name+' LV'+G.level;
+  let pPct=Math.max(0,(G.hp/G.maxHp)*100);
+  document.getElementById('p-hp-fill').style.width=pPct+'%';
+  document.getElementById('p-hp-text').textContent=G.hp+'/'+G.maxHp+(battle.shield>0?` (+${battle.shield}🛡️)`:'');
+  // skill buttons
+  document.getElementById('btn-skill1').disabled=battle.skillsUsed.heavyStrike||battle.ended;
+  document.getElementById('btn-skill2').disabled=battle.skillsUsed.heal||battle.ended;
+  document.getElementById('btn-skill3').disabled=battle.skillsUsed.comboStrike||battle.ended;
+  updateTopBar();
+}
+
+function renderInventory(){
+  let ss=getStats();
+  // equipped
+  let eqHtml='';
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq){
+      eqHtml+=`<div class="equip-slot" onclick="showItemDetail(G.equipment[${i}],'equipped')" style="border-color:${RARITY_CSS[eq.rarity]}">`;
+      eqHtml+=`<div class="slot-label">${SLOT_NAMES[i]}</div>`;
+      eqHtml+=`<div class="slot-icon">${SLOT_ICONS[i]}</div>`;
+      eqHtml+=`<div class="slot-name" style="color:${RARITY_CSS[eq.rarity]}">${eq.name}</div>`;
+      eqHtml+=`</div>`;
+    }else{
+      eqHtml+=`<div class="equip-slot" style="opacity:.5">`;
+      eqHtml+=`<div class="slot-label">${SLOT_NAMES[i]}</div>`;
+      eqHtml+=`<div class="slot-icon">${SLOT_ICONS[i]}</div>`;
+      eqHtml+=`<div class="slot-name" style="color:#666">空</div>`;
+      eqHtml+=`</div>`;
+    }
+  }
+  document.getElementById('inv-equipped').innerHTML=eqHtml;
+  // bag
+  if(!G.inventory)G.inventory=[];
+  document.getElementById('inv-count').textContent=`(${G.inventory.length}/50)`;
+  let bagHtml='';
+  // sort by rarity
+  let sorted=[...G.inventory].sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));
+  for(let item of sorted){
+    let basePart=(item.baseAffixes||[]).map(a=>`${a.icon}${a.name}+${fmt(a.value)}`).join(' ');
+    let randPart=item.affixes.map(a=>`${a.name}+${fmt(a.value)}${a.unit}`).join(' ');
+    let statsText=basePart+(basePart&&randPart?' | ':'')+randPart;
+    let idx=G.inventory.findIndex(i=>i.id===item.id);
+    bagHtml+=`<div class="bag-item" onclick="showItemDetail(G.inventory.find(i=>i.id==='${item.id}'),'bag')">`;
+    bagHtml+=`<div class="bi-icon" style="color:${RARITY_CSS[item.rarity]}">${SLOT_ICONS[item.slot]}</div>`;
+    bagHtml+=`<div class="bi-info"><div class="bi-name" style="color:${RARITY_CSS[item.rarity]}">${item.name}</div>`;
+    bagHtml+=`<div class="bi-stats">${RARITY_NAMES[item.rarity]} LV${item.level} | ${statsText}</div></div>`;
+    bagHtml+=`</div>`;
+  }
+  // 一键卖出按钮
+  if(G.inventory.length>0){
+    let totalSell=G.inventory.reduce((sum,item)=>sum+item.sellPrice,0);
+    bagHtml+=`<div style="padding:8px 0"><button class="btn btn-danger" onclick="confirmSellAll()" style="width:100%">📤 一键卖出所有装备（可获得 ${totalSell} 金币）</button></div>`;
+  }
+  if(G.inventory.length===0)bagHtml='<div style="text-align:center;color:#666;padding:20px">背包空空如也~</div>';
+  document.getElementById('inv-bag').innerHTML=bagHtml;
+}
+
+function renderCharacter(){
+  let ss=getStats();
+  document.getElementById('char-name').textContent=G.name;
+  document.getElementById('char-lv').textContent='LV '+G.level;
+  updateAvatarDisplay();
+  let baseHp=100+(G.level-1)*15;
+  let baseAtk=10+(G.level-1)*3;
+  let baseDef=5+(G.level-1)*1;
+  let baseCrit=5+(G.level-1)*1;
+  let statsHtml='';
+  statsHtml+=`<div class="char-stat"><div class="cs-label">❤️ 生命</div><div class="cs-value" style="color:#ff4444">${ss.stats.hp}</div><div class="cs-bonus">基础${baseHp}</div></div>`;
+  statsHtml+=`<div class="char-stat"><div class="cs-label">⚔️ 攻击</div><div class="cs-value" style="color:#ff8844">${ss.stats.attack}</div><div class="cs-bonus">基础${baseAtk}</div></div>`;
+  statsHtml+=`<div class="char-stat"><div class="cs-label">🛡️ 防御</div><div class="cs-value" style="color:#4488ff">${ss.stats.defense}</div><div class="cs-bonus">基础${baseDef}</div></div>`;
+  statsHtml+=`<div class="char-stat"><div class="cs-label">💥 暴击</div><div class="cs-value" style="color:var(--gold)">${fmt(ss.stats.crit)}%</div><div class="cs-bonus">基础${baseCrit}%</div></div>`;
+  statsHtml+=`<div class="char-stat"><div class="cs-label">💨 闪避</div><div class="cs-value" style="color:#44ff44">${fmt(ss.stats.dodge)}%</div><div class="cs-bonus">基础${G.baseDodge}%</div></div>`;
+  statsHtml+=`<div class="char-stat"><div class="cs-label">🩸 吸血</div><div class="cs-value" style="color:#ff44aa">${fmt(ss.stats.lifesteal)}%</div></div>`;
+  document.getElementById('char-stats').innerHTML=statsHtml;
+  // set bonuses
+  let setHtml='';
+  if(ss.activeSets.length>0){
+    setHtml+='<div class="set-bonuses"><div style="font-weight:bold;color:var(--gold);margin-bottom:8px">🟢 套装加成</div>';
+    for(let as of ss.activeSets){
+      setHtml+=`<div class="set-bonus-item"><div class="sb-name" style="color:${as.set.color}">${as.set.name}套装 (${as.count}/6)</div>`;
+      for(let b of as.set.bonuses){
+        let active=as.count>=b.count;
+        setHtml+=`<div class="${active?'sb-active':'sb-inactive'}">${active?'✅':'⬜'} ${b.count}件: ${b.name} - ${b.desc}</div>`;
+      }
+      setHtml+='</div>';
+    }
+    setHtml+='</div>';
+  }
+  // show all sets progress
+  setHtml+='<div style="margin-top:12px"><div style="font-weight:bold;color:var(--text2);margin-bottom:8px;font-size:13px">全部套装进度</div>';
+  let allSetCounts={};
+  for(let i=0;i<6;i++){
+    let eq=G.equipment[i];
+    if(eq&&eq.setId)allSetCounts[eq.setId]=(allSetCounts[eq.setId]||0)+1;
+  }
+  for(let set of SETS){
+    let cnt=allSetCounts[set.id]||0;
+    setHtml+=`<div style="font-size:12px;padding:4px 0;color:${cnt>0?set.color:'#555'}">${set.name} ${cnt}/6 ${cnt>0?'🔧':''}</div>`;
+  }
+  setHtml+='</div>';
+  document.getElementById('char-sets').innerHTML=setHtml;
+}
+
+// ==================== SELL FUNCTIONS ====================
+function confirmSellAll(){
+  if(!G.inventory||G.inventory.length===0){closeModal();return;}
+  let total=0;
+  for(let i=0;i<G.inventory.length;i++)total+=G.inventory[i].sellPrice;
+  let html=`<div style="text-align:center">`;
+  html+=`<div style="font-size:16px;margin-bottom:12px;color:var(--gold)">确认一键卖出</div>`;
+  html+=`<div style="margin-bottom:16px">确定要卖出背包里所有装备吗？<br>共 <span style="color:var(--gold)">${G.inventory.length} 件</span>，可获得 <span style="color:var(--gold)">${total} 金币</span></div>`;
+  html+=`<div style="display:flex;gap:8px">`;
+  html+=`<button class="btn btn-danger" onclick="sellAllItems()" style="flex:1">确认卖出</button>`;
+  html+=`<button class="btn" onclick="closeModal()" style="flex:1">取消</button>`;
+  html+=`</div>`;
+  showModal(html);
+}
+
+function sellAllItems(){
+  let total=0;
+  for(let i=0;i<G.inventory.length;i++)total+=G.inventory[i].sellPrice;
+  G.gold+=total;
+  G.inventory=[];
+  saveGame();
+  closeModal();
+  renderInventory();
+  showToast('成功卖出所有装备，获得 '+total+' 金币！');
+}
+
+// ==================== SOUND ====================
+function getAudioCtx(){
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playSound(type){
+  try{
+    let ctx=getAudioCtx();
+    let osc=ctx.createOscillator();
+    let gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    gain.gain.value=0.15;
+    switch(type){
+      case 'attack':osc.frequency.value=200;osc.type='sawtooth';gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15);osc.start();osc.stop(ctx.currentTime+.15);break;
+      case 'crit':osc.frequency.value=600;osc.type='square';gain.gain.value=.2;gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.25);osc.start();osc.stop(ctx.currentTime+.25);break;
+      case 'hit':osc.frequency.value=150;osc.type='sawtooth';gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.1);osc.start();osc.stop(ctx.currentTime+.1);break;
+      case 'heal':osc.frequency.value=400;osc.type='sine';gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.3);osc.start();osc.stop(ctx.currentTime+.3);break;
+      case 'miss':osc.frequency.value=100;osc.type='triangle';gain.gain.value=.05;gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.1);osc.start();osc.stop(ctx.currentTime+.1);break;
+      case 'levelup':
+        osc.frequency.value=400;osc.type='sine';
+        osc.frequency.exponentialRampToValueAtTime(800,ctx.currentTime+.3);
+        gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);
+        osc.start();osc.stop(ctx.currentTime+.4);break;
+      case 'drop':osc.frequency.value=500;osc.type='sine';gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.2);osc.start();osc.stop(ctx.currentTime+.2);break;
+      case 'legend':osc.frequency.value=300;osc.type='sine';osc.frequency.exponentialRampToValueAtTime(900,ctx.currentTime+.4);gain.gain.value=.2;gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.5);osc.start();osc.stop(ctx.currentTime+.5);break;
+      case 'mythic':
+        osc.frequency.value=200;osc.type='sawtooth';osc.frequency.exponentialRampToValueAtTime(1000,ctx.currentTime+.5);
+        gain.gain.value=.25;gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.6);
+        osc.start();osc.stop(ctx.currentTime+.6);break;
+      case 'set':osc.frequency.value=350;osc.type='sine';osc.frequency.exponentialRampToValueAtTime(700,ctx.currentTime+.35);gain.gain.value=.2;gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.45);osc.start();osc.stop(ctx.currentTime+.45);break;
+    }
+  }catch(e){}
+}
+
+// ==================== SAVE/LOAD ====================
+function doSave(){
+  saveGame();
+  // 下载为文件
+  var blob=new Blob([JSON.stringify(G,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='rpg_save_'+G.name+'_LV'+G.level+'.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('💾 已存档！');
+}
+
+function doLoad(){
+  var fi=document.getElementById('file-input');
+  if(fi)fi.click();
+}
+
+function onFileSelected(event){
+  var file=event.target.files[0];
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      G=JSON.parse(e.target.result);
+      // 向后兼容
+      if(!G.warehouse)G.warehouse=[];
+      if(!G.inventory)G.inventory=[];
+      saveGame();
+      renderHome();
+      updateTopBar();
+      showToast('📂 已读档！');
+    }catch(err){alert('读档失败：存档数据损坏！');}
+  };
+  reader.readAsText(file);
+}
+
+function saveGame(){
+  try{localStorage.setItem('rpg_save',JSON.stringify(G));}catch(e){}
+}
+
+function loadGame(){
+  try{
+    let d=localStorage.getItem('rpg_save');
+    if(d){
+      G=JSON.parse(d);
+      // 向后兼容
+      if(!G.warehouse)G.warehouse=[];
+      if(!G.inventory)G.inventory=[];
+    
+      if(!G.avatar)G.avatar='🦐';
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+// ==================== TOAST ====================
+// ==================== AVATAR & NAME EDIT ====================
+const AVATAR_PRESETS = ['🦐','🧙‍♂️','🧝‍♀️','🧛','🧜‍♂️','🦸','🦹','🥷','👤','🤖','🐉','🦊','🐺','🦁','🐯','🦅','🦇','🐍','💀','👻','👽','🤠','👸','🤴','🧑‍🎤','🧑‍🎨'];
+
+function confirmNewGame(){
+  let html='<div style="text-align:center">';
+  html+='<div style="font-size:18px;font-weight:bold;color:#ff6666;margin-bottom:16px">⚠️ 重新开始冒险</div>';
+  html+='<div style="color:#ffcc00;margin-bottom:8px;font-size:14px">💾 请先保存本次冒险存档，避免丢失进度！</div>';
+  html+='<div style="color:var(--text2);margin-bottom:8px;font-size:14px">这将清除当前所有进度，开始一个全新的冒险。</div>';
+  html+='<div style="color:#ff6666;margin-bottom:20px;font-size:13px">此操作不可撤销！</div>';
+  html+='<div style="display:flex;gap:8px;margin-bottom:8px">';
+  html+='<button class="btn" onclick="doSave();closeModal();showToast(\'存档已保存！\')" style="flex:1;background:#1a3a1a;color:#66ff66">💾 先保存存档</button>';
+  html+='</div>';
+  html+='<div style="display:flex;gap:8px">';
+  html+='<button class="btn" onclick="closeModal()" style="flex:1">取消</button>';
+  html+='<button class="btn" style="flex:1;background:#660000;color:#ff4444" onclick="confirmReset()">确认重新开始</button>';
+  html+='</div>';
+  html+='</div>';
+  showModal(html);
+}
+
+function confirmReset(){
+  let html='<div style="text-align:center">';
+  html+='<div style="font-size:18px;font-weight:bold;color:#ff4444;margin-bottom:16px">🔥 最终确认</div>';
+  html+='<div style="color:var(--text2);margin-bottom:8px;font-size:14px">确定要放弃当前冒险，重新开始吗？</div>';
+  html+='<div style="color:#ff6666;margin-bottom:20px;font-size:13px">所有未保存的进度将永久丢失！</div>';
+  html+='<div style="display:flex;gap:8px">';
+  html+='<button class="btn" onclick="closeModal()" style="flex:1">再想想</button>';
+  html+='<button class="btn" style="flex:1;background:#660000;color:#ff4444" onclick="doNewGame()">确认，重新开始</button>';
+  html+='</div>';
+  html+='</div>';
+  showModal(html);
+}
+
+function doNewGame(){
+  closeModal();
+  localStorage.removeItem('rpg_save');
+  G=newGame();
+  currentStageIdx=0;
+  showScreen('home');
+  renderHome();
+  updateTopBar();
+  showToast('新的冒险开始了！');
+}
+
+function showAvatarModal(){
+  let html='<div style="text-align:center">';
+  html+='<div style="font-size:18px;font-weight:bold;color:var(--gold);margin-bottom:12px">🎨 选择头像</div>';
+  // Current avatar preview
+  let avatarHtml = G.avatar.startsWith('data:') ? `<img src="${G.avatar}" style="width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px solid var(--gold)">` : `<span style="font-size:64px">${G.avatar}</span>`;
+  html+=`<div style="margin-bottom:16px;padding:16px;background:var(--card);border-radius:12px">当前头像: ${avatarHtml}</div>`;
+  // Preset avatars grid
+  html+='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:16px">';
+  for(let a of AVATAR_PRESETS){
+    let selected = G.avatar===a ? 'border:2px solid var(--gold);background:var(--card2)' : 'border:1px solid var(--border);background:var(--card)';
+    html+=`<div onclick="setAvatar('${a}')" style="${selected};font-size:28px;padding:8px;border-radius:8px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='${G.avatar===a?'var(--gold)':'var(--border)'}'">${a}</div>`;
+  }
+  html+='</div>';
+  // Custom image upload
+  html+='<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px">';
+  html+='<div style="font-size:13px;color:var(--text2);margin-bottom:8px">📁 或上传自定义图片</div>';
+  html+='<input type="file" id="avatar-file-input" accept="image/*" onchange="handleAvatarUpload(event)" style="display:none">';
+  html+='<button class="btn" onclick="document.getElementById(\'avatar-file-input\').click()" style="width:100%">📤 选择图片</button>';
+  html+='</div>';
+  html+='<div style="margin-top:16px"><button class="btn" onclick="closeModal()" style="width:100%">关闭</button></div>';
+  html+='</div>';
+  showModal(html);
+}
+
+function setAvatar(avatar){
+  G.avatar = avatar;
+  saveGame();
+  updateAvatarDisplay();
+  showAvatarModal(); // refresh modal
+  showToast('头像已更新！');
+}
+
+function handleAvatarUpload(event){
+  let file = event.target.files[0];
+  if(!file) return;
+  // Check file size (max 500KB)
+  if(file.size > 500*1024){
+    showToast('图片太大，请选择小于500KB的图片');
+    return;
+  }
+  let reader = new FileReader();
+  reader.onload = function(e){
+    // Resize image to 64x64
+    let img = new Image();
+    img.onload = function(){
+      let canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      let ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 64, 64);
+      G.avatar = canvas.toDataURL('image/png');
+      saveGame();
+      updateAvatarDisplay();
+      showAvatarModal(); // refresh modal
+      showToast('头像已更新！');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateAvatarDisplay(){
+  let avatarHtml;
+  if(G.avatar.startsWith('data:')){
+    avatarHtml = `<img src="${G.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`;
+  }else{
+    avatarHtml = G.avatar;
+  }
+  // Update home avatar
+  let homeAv = document.getElementById('home-avatar');
+  if(homeAv) homeAv.innerHTML = avatarHtml + '<span class="char-avatar-edit">✏️</span>';
+  // Update character avatar
+  let charAv = document.getElementById('char-avatar');
+  if(charAv) charAv.innerHTML = avatarHtml;
+}
+
+function showNameModal(){
+  let html='<div style="text-align:center">';
+  html+='<div style="font-size:18px;font-weight:bold;color:var(--gold);margin-bottom:16px">✏️ 修改名字</div>';
+  html+=`<input type="text" id="name-input" value="${G.name}" maxlength="12" style="width:100%;padding:12px;font-size:16px;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);text-align:center;margin-bottom:12px" placeholder="输入名字">`;
+  html+='<div style="font-size:12px;color:var(--text2);margin-bottom:16px">最多12个字符</div>';
+  html+='<div style="display:flex;gap:8px">';
+  html+='<button class="btn" onclick="closeModal()" style="flex:1">取消</button>';
+  html+='<button class="btn btn-primary" onclick="saveName()" style="flex:1">保存</button>';
+  html+='</div>';
+  html+='</div>';
+  showModal(html);
+  // Focus input
+  setTimeout(()=>{let inp=document.getElementById('name-input');if(inp)inp.focus();},100);
+}
+
+function saveName(){
+  let inp = document.getElementById('name-input');
+  if(!inp) return;
+  let name = inp.value.trim();
+  if(!name){
+    showToast('名字不能为空！');
+    return;
+  }
+  if(name.length > 12){
+    showToast('名字太长了！');
+    return;
+  }
+  G.name = name;
+  saveGame();
+  updateTopBar();
+  renderHome();
+  renderCharacter();
+  closeModal();
+  showToast('名字已更新！');
+}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  if(t)return;
+  t=document.createElement('div');
+  t.id='toast';
+  t.textContent=msg;
+  t.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.85);color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;z-index:99999;pointer-events:none';
+  document.body.appendChild(t);
+  setTimeout(function(){t.style.opacity='0';t.style.transition='opacity 0.3s';setTimeout(function(){if(t.parentNode)t.remove();},300);},1500);
+}
+
+// ==================== COMPATIBILITY CHECK ====================
+(function(){
+  let errs=[];
+  if(typeof Promise==='undefined')errs.push('Promise not supported');
+  if(typeof fetch==='undefined')errs.push('fetch not supported');
+  if(!Array.prototype.forEach)errs.push('forEach not supported');
+  if(errs.length>0){
+    document.addEventListener('DOMContentLoaded',function(){
+      let d=document.createElement('div');
+      d.style.cssText='position:fixed;inset:0;background:#ff0000;color:#fff;padding:20px;z-index:99999;font-size:14px;overflow:auto';
+      d.innerHTML='<h2>浏览器不兼容</h2><p>请使用 Chrome、Edge 或 Firefox 最新版</p><p>错误：'+errs.join('<br>')+'</p>';
+      (document.body||document.documentElement).appendChild(d);
+    });
+  }
+})();
+
+// ==================== ERROR HANDLER ====================
+window.onerror=function(msg,src,line,col,err){
+  let d=document.createElement('div');
+  d.style.cssText='position:fixed;top:0;left:0;right:0;background:#ff0000;color:#fff;padding:8px;font-size:12px;z-index:99999;word-break:break-all';
+  d.textContent='JS错误:'+msg+' (行'+line+')';
+  document.body.appendChild(d);
+  console.log('ERR:',msg,err);
+};
+
+// ==================== DEBUG ====================
+function debugGame(){
+  let results=[];
+  results.push('G: '+(typeof G!=='undefined'&&G!==null?'OK (name='+G.name+')':'UNDEF/null'));
+  results.push('showScreen: '+(typeof showScreen==='function'?'OK':'MISSING'));
+  results.push('startBattle: '+(typeof startBattle==='function'?'OK':'MISSING'));
+  results.push('selectStage: '+(typeof selectStage==='function'?'OK':'MISSING'));
+  results.push('battle: '+(typeof battle!=='undefined'?'defined':'undefined'));
+  results.push('screen-home active: '+document.getElementById('screen-home').classList.contains('active'));
+  results.push('world-map innerHTML len: '+(document.getElementById('map-nodes')||{innerHTML:{length:'MISSING'}}).innerHTML.length);
+  try{results.push('localStorage: OK');}catch(e){results.push('localStorage: ERR');}
+  alert(results.join('\n'));
+}
+
+// ==================== INIT ====================
+function init(){
+  if(!loadGame())G=newGame();
+  window._afterLootReturnScreen=null;
+  showScreen('home');
+  updateTopBar();
+}
+
+// close modal on overlay click
+document.getElementById('modal-overlay').addEventListener('click',function(e){
+  if(e.target===this)closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
